@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.member.dao.MemberDao">
+
+    <insert id="insert" parameterType="com.yeoksamunni.member.dto.Member" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO member (email, password, nickname, gender)
+        VALUES (#{email}, #{password}, #{nickname}, #{gender})
+    </insert>
+
+    <select id="selectByEmail" parameterType="string" resultType="com.yeoksamunni.member.dto.Member">
+        SELECT id, email, password, nickname, gender, created_at
+        FROM member
+        WHERE email = #{email}
+    </select>
+
+    <select id="selectById" parameterType="long" resultType="com.yeoksamunni.member.dto.Member">
+        SELECT id, email, password, nickname, gender, created_at
+        FROM member
+        WHERE id = #{id}
+    </select>
+
+    <select id="countByEmail" parameterType="string" resultType="int">
+        SELECT COUNT(*)
+        FROM member
+        WHERE email = #{email}
+    </select>
+
+</mapper>

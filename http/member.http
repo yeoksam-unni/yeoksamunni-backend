@@ -1,0 +1,40 @@
+### 서버 상태 확인
+GET http://localhost:8080/api/health
+
+### 1. 회원가입 (이미 가입했으면 409)
+POST http://localhost:8080/api/members/signup
+Content-Type: application/json
+
+{
+  "email": "rim@ssafy.com",
+  "password": "password1234",
+  "nickname": "기림",
+  "gender": "F"
+}
+
+### 2. 로그인 전 내 정보 (401)
+GET http://localhost:8080/api/members/me
+
+### 3. 로그인 (JSESSIONID 쿠키 자동 저장)
+POST http://localhost:8080/api/members/login
+Content-Type: application/json
+
+{
+  "email": "rim@ssafy.com",
+  "password": "password1234"
+}
+
+### 4. 로그인 후 내 정보 (200)
+GET http://localhost:8080/api/members/me
+
+### 5. 비밀번호 틀림 (401)
+POST http://localhost:8080/api/members/login
+Content-Type: application/json
+
+{
+  "email": "rim@ssafy.com",
+  "password": "wrong-password"
+}
+
+### 6. 로그아웃 (204)
+POST http://localhost:8080/api/members/logout

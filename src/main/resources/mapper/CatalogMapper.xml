@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.catalog.dao.CatalogDao">
+
+    <!-- 시술별 가격 범위 (옵션 중 최저 ~ 최고) -->
+    <sql id="priceRange">
+        LEFT JOIN (
+            SELECT procedure_id, MIN(total_min) AS price_min, MAX(total_max) AS price_max
+            FROM procedure_price
+            GROUP BY procedure_id
+        ) pr ON pr.procedure_id = p.id
+    </sql>
+
+    <select id="selectRegions" resultType="com.yeoksamunni.catalog.dto.RegionRow">
+        SELECT code, name
+        FROM region
+        ORDER BY sort_order
+    </select>
+
+    <select id="selectFiltersWithRegion" resultType="com.yeoksamunni.catalog.dto.FilterRow">
+        SELECT f.code, f.name, f.engine, f.brush, fr.region_code
+        FROM edit_filter f
+        JOIN filter_region fr ON fr.filter_code = f.code
+        ORDER BY f.sort_order
+    </select>
+
+    <select id="selectFiltersByRegion" parameterType="string" resultType="com.yeoksamunni.catalog.dto.FilterRow">
+        SELECT f.code, f.name, f.engine, f.brush, fr.region_code
+        FROM edit_filter f
+        JOIN filter_region fr ON fr.filter_code = f.code
+        WHERE fr.region_code = #{regionCode}
+        ORDER BY f.sort_order
+    </select>
+
+    <select id="countFilter" parameterType="string" resultType="int">
+        SELECT COUNT(*) FROM edit_filter WHERE code = #{filterCode}
+    </select>
+
+    <select id="selectExistingFilterCodes" resultType="string">
+        SELECT code
+        FROM edit_filter
+        WHERE code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+    </select>
+
+    <select id="selectFilterProcedures" resultType="com.yeoksamunni.catalog.dto.FilterProcedureRow">
+        SELECT fp.filter_code, fp.weight, fp.cond_type, fp.cond_value,
+               p.id AS procedure_id, p.name AS procedure_name, p.category, p.pick_group,
+               pr.price_min, pr.price_max
+        FROM filter_procedure fp
+        JOIN procedure_info p ON p.id = fp.procedure_id
+        <include refid="priceRange"/>
+        WHERE fp.filter_code IN
+        <foreach collection="codes" item="code" open="(" separator="," close=")">#{code}</foreach>
+        ORDER BY fp.filter_code, fp.weight DESC, p.id
+    </select>
+
+    <select id="selectProcedure" parameterType="long" resultType="com.yeoksamunni.catalog.dto.ProcedureRow">
+        SELECT p.id, p.name, p.category, p.pick_group, p.effect,
+               p.duration_text, p.sessions_text, p.downtime_text,
+               pr.price_min, pr.price_max
+        FROM procedure_info p
+        <include refid="priceRange"/>
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="selectPrices" parameterType="long" resultType="com.yeoksamunni.catalog.dto.PriceRow">
+        SELECT option_name, products, basis, total_min, total_max
+        FROM procedure_price
+        WHERE procedure_id = #{procedureId}
+        ORDER BY total_min
+    </select>
+
+</mapper>

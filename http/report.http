@@ -1,0 +1,105 @@
+### 0. 로그인 먼저 (member.http 1번으로 가입했다는 전제. JSESSIONID 쿠키 자동 저장)
+POST http://localhost:8080/api/members/login
+Content-Type: application/json
+
+{
+  "email": "rim@ssafy.com",
+  "password": "password1234"
+}
+
+### ===== 매핑표 조회 (로그인 불필요) =====
+
+### 1. 부위 전체 + 부위별 필터 (편집 화면 메뉴)
+GET http://localhost:8080/api/catalog/regions
+
+### 2. 턱을 눌렀을 때 필터 목록
+GET http://localhost:8080/api/catalog/regions/jaw/filters
+
+### 3. 턱선 리프팅 필터에 연결된 시술 (가중치·조건 포함)
+GET http://localhost:8080/api/catalog/filters/F1_jaw_lift/procedures
+
+### 4. 시술 상세 + 가격 옵션 (13 = 스킨보톡스, 국산/수입 2개)
+GET http://localhost:8080/api/catalog/procedures/13
+
+### 5. 없는 필터 (404)
+GET http://localhost:8080/api/catalog/filters/NOPE/procedures
+
+### ===== 추천 미리보기 (저장 안 함, 로그인 불필요) =====
+
+### 6. 턱선 강도 4 + 하관 슬림 강도 2, 효과 위주 → 리프팅 장비 그룹 대표 1개 + 대안
+POST http://localhost:8080/api/recommendations
+Content-Type: application/json
+
+{
+  "edits": [
+    { "filterCode": "F1_jaw_lift", "strength": 4 },
+    { "filterCode": "F2_lower_slim", "strength": 2 }
+  ],
+  "budget": "EFFECT"
+}
+
+### 7. 같은 편집, 가성비 → 대표가 더 저렴한 시술로 바뀜
+POST http://localhost:8080/api/recommendations
+Content-Type: application/json
+
+{
+  "edits": [
+    { "filterCode": "F1_jaw_lift", "strength": 4 },
+    { "filterCode": "F2_lower_slim", "strength": 2 }
+  ],
+  "budget": "VALUE"
+}
+
+### 8. 없는 필터 (400)
+POST http://localhost:8080/api/recommendations
+Content-Type: application/json
+
+{ "edits": [ { "filterCode": "NOPE", "strength": 3 } ] }
+
+### ===== 상담 리포트 CRUD (로그인 필요) =====
+
+### 9. 리포트 저장 (201, Location 헤더 + 상세 응답)
+POST http://localhost:8080/api/reports
+Content-Type: application/json
+
+{
+  "edits": [
+    { "filterCode": "F1_jaw_lift", "strength": 4 },
+    { "filterCode": "F6_lip_volume", "strength": 3 },
+    { "filterCode": "F13_glow", "strength": 5 }
+  ],
+  "budget": "VALUE",
+  "memo": "턱선이 가장 신경 쓰임"
+}
+
+> {% client.global.set("reportId", response.body.id); %}
+
+### 10. 내 리포트 목록 (최신순, 대표 추천 상위 3개 이름)
+GET http://localhost:8080/api/reports
+
+### 11. 상세
+GET http://localhost:8080/api/reports/{{reportId}}
+
+### 12. 메모 수정
+PATCH http://localhost:8080/api/reports/{{reportId}}
+Content-Type: application/json
+
+{ "memo": "상담 때 리프팅 다운타임 물어보기" }
+
+### 13. 편집 기록 비어 있음 (400)
+POST http://localhost:8080/api/reports
+Content-Type: application/json
+
+{ "edits": [] }
+
+### 14. 삭제 (204)
+DELETE http://localhost:8080/api/reports/{{reportId}}
+
+### 15. 삭제한 리포트 다시 조회 (404)
+GET http://localhost:8080/api/reports/{{reportId}}
+
+### 16. 로그아웃 후 목록 (401)
+POST http://localhost:8080/api/members/logout
+
+###
+GET http://localhost:8080/api/reports

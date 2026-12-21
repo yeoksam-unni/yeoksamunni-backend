@@ -1,0 +1,12 @@
+package com.yeoksamunni.member.service;
+
+import com.yeoksamunni.member.dto.LoginRequest;
+import com.yeoksamunni.member.dto.MemberResponse;
+import com.yeoksamunni.member.dto.SignupRequest;
+
+public interface MemberService {
+
+    MemberResponse signup(SignupRequest request);
+
+    MemberResponse login(LoginRequest request);
+}

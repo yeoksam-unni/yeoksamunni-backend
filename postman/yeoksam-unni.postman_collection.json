@@ -1,0 +1,159 @@
+{
+  "info": {
+    "name": "역삼언니 API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "backend health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/health"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "회원",
+      "item": [
+        {
+          "name": "1. 회원가입",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/members/signup",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rim@ssafy.com\",\n  \"password\": \"password1234\",\n  \"nickname\": \"기림\",\n  \"gender\": \"F\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 또는 이미 가입(409)', () => pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. 로그인 전 내 정보 (401)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/members/me"
+          }
+        },
+        {
+          "name": "3. 로그인",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/members/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rim@ssafy.com\",\n  \"password\": \"password1234\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSESSIONID 쿠키 발급', () => pm.expect(pm.cookies.has('JSESSIONID')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. 로그인 후 내 정보 (200)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/members/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. 비밀번호 틀림 (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/members/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"rim@ssafy.com\",\n  \"password\": \"wrong-password\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. 로그아웃",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/members/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

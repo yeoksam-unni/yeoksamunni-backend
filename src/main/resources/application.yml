@@ -1,0 +1,30 @@
+server:
+  port: 8080
+  servlet:
+    session:
+      timeout: 60m
+
+spring:
+  application:
+    name: yeoksam-unni-backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/yeoksam?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true
+    username: ${DB_USERNAME:ssafy}
+    password: ${DB_PASSWORD:ssafy}
+  sql:
+    init:
+      mode: always            # 로컬 개발용: 실행할 때마다 schema.sql 실행 (IF NOT EXISTS라 데이터는 유지)
+      schema-locations: classpath:schema.sql
+      data-locations: classpath:data.sql   # 매핑표 기초 데이터 (ON DUPLICATE KEY UPDATE라 중복 없음)
+      encoding: UTF-8
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.yeoksamunni.member.dto
+  configuration:
+    map-underscore-to-camel-case: true
+
+yeoksam:
+  cors:
+    allowed-origins: http://localhost:5173

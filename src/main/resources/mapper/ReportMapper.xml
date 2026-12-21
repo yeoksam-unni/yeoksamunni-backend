@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.report.dao.ReportDao">
+
+    <insert id="insertReport" parameterType="com.yeoksamunni.report.dto.Report"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report (member_id, budget, memo)
+        VALUES (#{memberId}, #{budget}, #{memo})
+    </insert>
+
+    <insert id="insertEdits">
+        INSERT INTO report_edit (report_id, filter_code, strength)
+        VALUES
+        <foreach collection="edits" item="e" separator=",">
+            (#{reportId}, #{e.filterCode}, #{e.strength})
+        </foreach>
+    </insert>
+
+    <insert id="insertProcedures">
+        INSERT INTO report_procedure (report_id, procedure_id, score, rank_no, alternative_of, reason_filters)
+        VALUES
+        <foreach collection="items" item="i" separator=",">
+            (#{reportId}, #{i.procedureId}, #{i.score}, #{i.rankNo}, #{i.alternativeOf}, #{i.reasonFilters})
+        </foreach>
+    </insert>
+
+    <!-- 내 리포트 목록: 최신순. 대표 추천 상위 3개 이름을 | 로 연결 -->
+    <select id="selectByMember" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportListRow">
+        SELECT r.id, r.budget, r.memo, r.created_at,
+               (SELECT COUNT(*) FROM report_edit e WHERE e.report_id = r.id) AS edit_count,
+               (SELECT SUBSTRING_INDEX(GROUP_CONCAT(p.name ORDER BY rp.rank_no SEPARATOR '|'), '|', 3)
+                FROM report_procedure rp
+                JOIN procedure_info p ON p.id = rp.procedure_id
+                WHERE rp.report_id = r.id AND rp.alternative_of IS NULL) AS top_procedures
+        FROM report r
+        WHERE r.member_id = #{memberId}
+        ORDER BY r.created_at DESC, r.id DESC
+    </select>
+
+    <select id="selectByIdAndMember" resultType="com.yeoksamunni.report.dto.Report">
+        SELECT id, member_id, budget, memo, created_at, updated_at
+        FROM report
+        WHERE id = #{id} AND member_id = #{memberId}
+    </select>
+
+    <select id="selectEdits" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportEditRow">
+        SELECT e.filter_code, f.name AS filter_name, e.strength
+        FROM report_edit e
+        JOIN edit_filter f ON f.code = e.filter_code
+        WHERE e.report_id = #{reportId}
+        ORDER BY e.id
+    </select>
+
+    <select id="selectProcedures" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportProcedureRow">
+        SELECT rp.procedure_id, p.name, p.category, p.pick_group,
+               pr.price_min, pr.price_max,
+               rp.score, rp.rank_no, rp.alternative_of, rp.reason_filters
+        FROM report_procedure rp
+        JOIN procedure_info p ON p.id = rp.procedure_id
+        LEFT JOIN (
+            SELECT procedure_id, MIN(total_min) AS price_min, MAX(total_max) AS price_max
+            FROM procedure_price
+            GROUP BY procedure_id
+        ) pr ON pr.procedure_id = p.id
+        WHERE rp.report_id = #{reportId}
+        ORDER BY rp.alternative_of IS NOT NULL, rp.rank_no
+    </select>
+
+    <update id="updateMemo">
+        UPDATE report
+        SET memo = #{memo}
+        WHERE id = #{id} AND member_id = #{memberId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM report
+        WHERE id = #{id} AND member_id = #{memberId}
+    </delete>
+
+</mapper>

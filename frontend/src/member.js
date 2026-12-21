@@ -1,0 +1,18 @@
+import { ref } from 'vue'
+import { getMe } from './api'
+
+// 로그인한 회원 { id, email, nickname }. 로그인 전이면 null
+export const member = ref(null)
+
+let checked = false
+
+// 새로고침하면 화면의 값은 사라지지만 쿠키는 남아 있으니, 처음 한 번 서버에 물어봄
+export async function checkLogin() {
+  if (checked) return
+  try {
+    member.value = await getMe()
+    checked = true
+  } catch (e) {
+    if (e.status === 401) checked = true // 로그인 안 한 상태
+  }
+}
