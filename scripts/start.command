@@ -17,14 +17,33 @@ stop() { echo; echo "멈춤: $1"; read -r -p "Enter를 누르면 닫아요 "; ex
 used() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
 wait_for() { for _ in $(seq "$2"); do eval "$1" && return 0; sleep 1; done; return 1; }
 
-# 0. 필요한 프로그램
-JH="$(/usr/libexec/java_home -v 25+ 2>/dev/null)" && export JAVA_HOME="$JH" && export PATH="$JAVA_HOME/bin:$PATH"
-JV="$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
-[ "${JV:-0}" -ge 25 ] 2>/dev/null || stop "JDK 25가 필요해요. https://adoptium.net 에서 Temurin 25를 설치하세요."
-command -v npm >/dev/null || stop "Node.js 22가 필요해요. https://nodejs.org"
-command -v git >/dev/null || stop "git이 필요해요. 터미널에서 xcode-select --install"
+# 0. 필요한 프로그램: 없으면 물어보고 Homebrew로 설치
+ask() { read -r -p "$1 [Y/n] " a; [ -z "$a" ] || [ "$a" = y ] || [ "$a" = Y ]; }
+need_brew() {
+  command -v brew >/dev/null && return 0
+  ask "Homebrew(맥 프로그램 설치 도구)가 필요해요. 설치할까요? (맥 비밀번호를 물어봐요)" || stop "https://brew.sh 에서 Homebrew를 설치하고 다시 실행하세요."
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || stop "Homebrew 설치에 실패했어요."
+  eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"
+}
+java_ok() {
+  JH="$(/usr/libexec/java_home -v 25+ 2>/dev/null)" && export JAVA_HOME="$JH" && export PATH="$JAVA_HOME/bin:$PATH"
+  JV="$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
+  [ "${JV:-0}" -ge 25 ] 2>/dev/null
+}
+if ! java_ok; then
+  ask "JDK 25가 없어요. 설치할까요?" || stop "https://adoptium.net 에서 Temurin 25를 설치하세요."
+  need_brew; brew install --cask temurin@25 || brew install --cask temurin || stop "JDK 설치에 실패했어요."
+  java_ok || stop "JDK를 설치했지만 찾지 못했어요. 터미널을 새로 열고 다시 실행하세요."
+fi
+if ! command -v npm >/dev/null; then
+  ask "Node.js가 없어요. 설치할까요?" || stop "https://nodejs.org 에서 Node.js 22를 설치하세요."
+  need_brew; brew install node || stop "Node.js 설치에 실패했어요."
+fi
+if ! command -v git >/dev/null; then
+  ask "git이 없어요. 설치할까요?" || stop "터미널에서 xcode-select --install 을 실행하세요."
+  need_brew; brew install git || stop "git 설치에 실패했어요."
+fi
 
-# 1. MySQL: 이미 켜진 MySQL이 있으면 그걸 쓰고, 없으면 Docker로 켬
 # brew로 설치한 MySQL이 꺼져 있으면 먼저 켜 봄
 if ! used 3306 && command -v brew >/dev/null; then
   SVC="$(brew services list 2>/dev/null | awk '/^mysql/ {print $1; exit}')"

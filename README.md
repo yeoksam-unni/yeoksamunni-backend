@@ -74,7 +74,7 @@ IntelliJ HTTP 테스트: `http/member.http`, `http/report.http`, `http/community
 처음 실행하면 AI 레포 받기, 파이썬 가상환경과 패키지, 얼굴 모델, GMS 키 입력(.env, git에 안 올라감)까지 자동으로 합니다.
 MySQL은 켜진 것이 있으면 그대로 쓰고(ssafy/ssafy), 없으면 `docker-compose.yml`로 띄웁니다. 브라우저는 http://localhost:5173
 
-미리 설치할 것: JDK 25, Node.js 22, Python 3.12, git, (MySQL이 없으면) Docker Desktop
+JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥 Homebrew, 윈도우 winget). MySQL이 없으면 Docker Desktop만 직접 설치하세요.
 따로 켜기: `docker compose up -d` → AI 레포에서 `uvicorn engine_server:app --port 8000` → `./mvnw spring-boot:run` (윈도우 `mvnw.cmd`) → `frontend`에서 `npm run dev`
 
 ## 배포

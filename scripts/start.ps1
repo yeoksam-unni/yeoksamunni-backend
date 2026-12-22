@@ -19,12 +19,24 @@ function Test-Url($u) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 $
 function Wait-For([scriptblock]$check, $sec) { for ($i = 0; $i -lt $sec; $i++) { if (& $check) { return $true }; Start-Sleep 1 }; $false }
 function Has($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
 
-# 0. 필요한 프로그램
-if (-not (Has 'java')) { Stop-Here 'JDK 25가 필요해요. https://adoptium.net 에서 Temurin 25를 설치하세요.' }
-$jv = (cmd /c 'java -version 2>&1' | Select-Object -First 1) -replace '.*version "(\d+).*', '$1'
-if (-not ($jv -as [int]) -or [int]$jv -lt 25) { Stop-Here "JDK 25가 필요해요 (지금 $jv). https://adoptium.net" }
-if (-not (Has 'npm')) { Stop-Here 'Node.js 22가 필요해요. https://nodejs.org' }
-if (-not (Has 'git')) { Stop-Here 'git이 필요해요. https://git-scm.com' }
+# 0. 필요한 프로그램: 없으면 물어보고 winget(윈도우 기본 설치 도구)으로 설치
+function Ask($msg) { $a = Read-Host "$msg [Y/n]"; return (-not $a) -or $a -match '^[yY]' }
+function Refresh-Path { $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User') }
+function Install-Pkg($id, $label, $link) {
+  if (-not (Ask "$label 이(가) 없어요. 설치할까요?")) { Stop-Here "$link 에서 $label 을(를) 설치하세요." }
+  if (-not (Has 'winget')) { Stop-Here "winget이 없어요. $link 에서 $label 을(를) 설치하세요." }
+  winget install -e --id $id --accept-source-agreements --accept-package-agreements
+  if ($LASTEXITCODE -ne 0) { Stop-Here "$label 설치에 실패했어요. $link" }
+  Refresh-Path
+}
+function Get-JavaVersion { if (-not (Has 'java')) { return 0 }; $v = (cmd /c 'java -version 2>&1' | Select-Object -First 1) -replace '.*version "(\d+).*', '$1'; if ($v -as [int]) { [int]$v } else { 0 } }
+
+if ((Get-JavaVersion) -lt 25) { Install-Pkg 'EclipseAdoptium.Temurin.25.JDK' 'JDK 25' 'https://adoptium.net' }
+if ((Get-JavaVersion) -lt 25) { Stop-Here 'JDK를 설치했지만 찾지 못했어요. 창을 닫고 start.bat을 다시 실행하세요.' }
+if (-not (Has 'npm')) { Install-Pkg 'OpenJS.NodeJS.LTS' 'Node.js' 'https://nodejs.org' }
+if (-not (Has 'git')) { Install-Pkg 'Git.Git' 'git' 'https://git-scm.com' }
+if (-not (Has 'py')) { Install-Pkg 'Python.Python.3.12' 'Python 3.12' 'https://www.python.org' }
+foreach ($c in 'npm', 'git', 'py') { if (-not (Has $c)) { Stop-Here "$c 을(를) 설치했지만 찾지 못했어요. 창을 닫고 start.bat을 다시 실행하세요." } }
 
 # 1. MySQL: 켜진 MySQL이 있으면 그걸 쓰고, 없으면 Docker로 켬
 # 설치된 MySQL 서비스가 꺼져 있으면 먼저 켜 봄 (관리자 권한이 필요할 수 있어요)
