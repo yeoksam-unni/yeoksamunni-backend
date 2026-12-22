@@ -2,10 +2,11 @@ package com.yeoksamunni.report.controller;
 
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
 import com.yeoksamunni.member.dto.MemberResponse;
+import com.yeoksamunni.report.dto.PursuitRequest;
 import com.yeoksamunni.report.dto.ReportCreateRequest;
 import com.yeoksamunni.report.dto.ReportDetailResponse;
-import com.yeoksamunni.report.dto.ReportMemoRequest;
 import com.yeoksamunni.report.dto.ReportSummaryResponse;
+import com.yeoksamunni.report.dto.ReportUpdateRequest;
 import com.yeoksamunni.report.service.ReportService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -48,13 +49,22 @@ public class ReportController {
         return reportService.getReport(loginMember.getId(), reportId);
     }
 
-    // 메모 수정
+    // 소제목·메모 수정
     @PatchMapping("/{reportId}")
-    public ReportDetailResponse updateMemo(
+    public ReportDetailResponse update(
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
             @PathVariable Long reportId,
-            @Valid @RequestBody ReportMemoRequest request) {
-        return reportService.updateMemo(loginMember.getId(), reportId, request.memo());
+            @Valid @RequestBody ReportUpdateRequest request) {
+        return reportService.update(loginMember.getId(), reportId, request);
+    }
+
+    // 추구미 바꾸기: 분위기 다시 고르기, 다른 문장 보기, 직접 수정
+    @PutMapping("/{reportId}/pursuit")
+    public ReportDetailResponse updatePursuit(
+            @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
+            @PathVariable Long reportId,
+            @Valid @RequestBody PursuitRequest request) {
+        return reportService.updatePursuit(loginMember.getId(), reportId, request);
     }
 
     // 삭제

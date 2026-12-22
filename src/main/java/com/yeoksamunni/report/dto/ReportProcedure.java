@@ -16,4 +16,8 @@ public class ReportProcedure {
     private int rankNo;
     private Long alternativeOf;
     private String reasonFilters;
+    private String level;       // 추천 / 고려 / 참고
+    private String reason;      // AI가 쓴 추천 이유
+    private String costText;
+    private String costBasis;
 }

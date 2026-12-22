@@ -14,11 +14,16 @@ public class ReportProcedureRow {
     private Long procedureId;
     private String name;
     private String category;
-    private String pickGroup;
+    private String durationText;
+    private String downtimeText;
     private Integer priceMin;
     private Integer priceMax;
     private BigDecimal score;
     private int rankNo;
     private Long alternativeOf;
     private String reasonFilters;
+    private String level;
+    private String reason;
+    private String costText;
+    private String costBasis;
 }

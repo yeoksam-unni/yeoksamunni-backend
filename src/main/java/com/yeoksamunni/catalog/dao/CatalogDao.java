@@ -25,6 +25,8 @@ public interface CatalogDao {
     // 필터들에 연결된 시술 + 가중치·조건 (추천 계산용)
     List<FilterProcedureRow> selectFilterProcedures(@Param("codes") Collection<String> codes);
 
+    List<ProcedureRow> selectProcedures();
+
     ProcedureRow selectProcedure(Long id);
 
     List<PriceRow> selectPrices(Long procedureId);

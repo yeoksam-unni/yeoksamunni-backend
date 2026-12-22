@@ -55,6 +55,12 @@
         ORDER BY fp.filter_code, fp.weight DESC, p.id
     </select>
 
+    <select id="selectProcedures" resultType="com.yeoksamunni.catalog.dto.ProcedureRow">
+        SELECT id, name, category, duration_text, downtime_text
+        FROM procedure_info
+        ORDER BY id
+    </select>
+
     <select id="selectProcedure" parameterType="long" resultType="com.yeoksamunni.catalog.dto.ProcedureRow">
         SELECT p.id, p.name, p.category, p.pick_group, p.effect,
                p.duration_text, p.sessions_text, p.downtime_text,

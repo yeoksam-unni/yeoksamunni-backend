@@ -1,13 +1,16 @@
 package com.yeoksamunni.report;
 
-import com.yeoksamunni.catalog.dto.ProcedureSummary;
+import com.yeoksamunni.catalog.dao.CatalogDao;
+import com.yeoksamunni.catalog.dto.ProcedureRow;
+import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
-import com.yeoksamunni.recommend.dto.Budget;
+import com.yeoksamunni.face.dto.AiMood;
+import com.yeoksamunni.face.dto.AiReport;
+import com.yeoksamunni.face.service.AiEngineClient;
 import com.yeoksamunni.recommend.dto.EditItem;
-import com.yeoksamunni.recommend.dto.RecommendedProcedure;
-import com.yeoksamunni.recommend.service.RecommendService;
 import com.yeoksamunni.report.dao.ReportDao;
 import com.yeoksamunni.report.dto.*;
+import com.yeoksamunni.report.service.ReportSaver;
 import com.yeoksamunni.report.service.ReportServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,98 +28,102 @@ import static org.mockito.Mockito.*;
 class ReportServiceImplTest {
 
     ReportDao reportDao;
-    RecommendService recommendService;
+    CatalogDao catalogDao;
+    AiEngineClient ai;
     ReportServiceImpl reportService;
 
     @BeforeEach
     void setUp() {
         reportDao = mock(ReportDao.class);
-        recommendService = mock(RecommendService.class);
-        reportService = new ReportServiceImpl(reportDao, recommendService);
+        catalogDao = mock(CatalogDao.class);
+        ai = mock(AiEngineClient.class);
+        reportService = new ReportServiceImpl(reportDao, catalogDao, ai, new ReportSaver(reportDao));
     }
 
-    private static ProcedureSummary proc(long id, String name) {
-        return new ProcedureSummary(id, name, "리프팅", "리프팅 장비", 10, 20);
+    private static ReportCreateRequest request(boolean consent, EditItem... edits) {
+        return new ReportCreateRequest(List.of(edits), null, null, null, null, "사진", null, consent);
+    }
+
+    private static EditItem edit(String code) {
+        return new EditItem(code, new BigDecimal("6"));
+    }
+
+    private void aiAnswers() {
+        when(catalogDao.selectProcedures()).thenReturn(List.of(procedure(1, "울쎄라"), procedure(2, "슈링크")));
+        when(ai.pursuitMood(any(), isNull())).thenReturn(new AiMood("시크한 분위기를 원해요", List.of("시크"), "llm"));
+        AiReport.Item item = new AiReport.Item("울쎄라", new BigDecimal("6.0"), "추천",
+                new AiReport.Cost("80~130만원", "300샷 1회"), List.of(new AiReport.Because("F1_jaw_lift")),
+                List.of(new AiReport.Alternative("슈링크", new BigDecimal("3.0"))));
+        when(ai.report(any(), any(), eq("effect"), eq(List.of("시크")), any()))
+                .thenReturn(new AiReport(List.of(item), Map.of("울쎄라", "턱선 편집과 잘 맞아요"), "요약"));
+        doAnswer(inv -> { inv.<Report>getArgument(0).setId(10L); return 1; }).when(reportDao).insertReport(any());
+        when(reportDao.selectByIdAndMember(10L, 1L)).thenReturn(new Report());
     }
 
     @Test
     @SuppressWarnings("unchecked")
-    void 저장하면_편집기록과_대표_대안_추천을_같이_저장한다() {
-        List<EditItem> edits = List.of(new EditItem("F1_jaw_lift", new BigDecimal("4")));
-        RecommendedProcedure rec = new RecommendedProcedure(proc(1, "울쎄라"), new BigDecimal("4.00"),
-                List.of("F1_jaw_lift"),
-                List.of(new RecommendedProcedure.Alternative(proc(2, "슈링크"), new BigDecimal("2.00"))));
-        when(recommendService.recommend(edits, Budget.EFFECT)).thenReturn(List.of(rec));
-        doAnswer(inv -> { inv.<Report>getArgument(0).setId(10L); return 1; })
-                .when(reportDao).insertReport(any());
-        Report saved = new Report();
-        saved.setId(10L);
-        saved.setBudget("EFFECT");
-        when(reportDao.selectByIdAndMember(10L, 1L)).thenReturn(saved);
+    void 생성하면_AI_결과를_편집기록과_같이_저장한다() {
+        aiAnswers();
 
-        reportService.create(1L, new ReportCreateRequest(edits, null, "턱선 상담"));
+        reportService.create(1L, request(false, edit("F1_jaw_lift")));
 
         ArgumentCaptor<Report> report = ArgumentCaptor.forClass(Report.class);
         verify(reportDao).insertReport(report.capture());
-        assertThat(report.getValue().getMemberId()).isEqualTo(1L);
-        assertThat(report.getValue().getBudget()).isEqualTo("EFFECT"); // budget 없으면 EFFECT
-        verify(reportDao).insertEdits(10L, edits);
+        assertThat(report.getValue().getTitle()).isEqualTo("나의 디자인"); // 소제목이 없을 때
+        assertThat(report.getValue().getBudget()).isEqualTo("EFFECT");
+        assertThat(report.getValue().getPursuitTypes()).isEqualTo("시크");
 
-        ArgumentCaptor<List<ReportProcedure>> items = ArgumentCaptor.forClass(List.class);
-        verify(reportDao).insertProcedures(eq(10L), items.capture());
-        assertThat(items.getValue()).hasSize(2);
-        assertThat(items.getValue().get(0).getAlternativeOf()).isNull();
-        assertThat(items.getValue().get(0).getReasonFilters()).isEqualTo("F1_jaw_lift");
-        assertThat(items.getValue().get(1).getAlternativeOf()).isEqualTo(1L);
+        ArgumentCaptor<List<ReportProcedure>> rows = ArgumentCaptor.forClass(List.class);
+        verify(reportDao).insertProcedures(eq(10L), rows.capture());
+        assertThat(rows.getValue()).hasSize(2);
+        assertThat(rows.getValue().get(0).getReason()).isEqualTo("턱선 편집과 잘 맞아요");
+        assertThat(rows.getValue().get(0).getCostText()).isEqualTo("80~130만원");
+        assertThat(rows.getValue().get(1).getAlternativeOf()).isEqualTo(1L);
+    }
+
+    @Test
+    void 동의하지_않으면_사진을_외부_AI로_보내지_않는다() {
+        aiAnswers();
+
+        reportService.create(1L, request(false, edit("F1_jaw_lift")));
+
+        verify(ai, never()).nowMood(any());
+    }
+
+    @Test
+    void 같은_필터가_두_번이면_400() {
+        assertThatThrownBy(() -> reportService.create(1L, request(false, edit("F1_jaw_lift"), edit("F1_jaw_lift"))))
+                .isInstanceOf(BadRequestException.class);
+    }
+
+    @Test
+    void 같은_분위기로_다른_문장_보기는_3번까지() {
+        Report report = new Report();
+        report.setPursuitTypes("시크");
+        report.setPursuitRetry(3);
+        when(reportDao.selectByIdAndMember(10L, 1L)).thenReturn(report);
+
+        assertThatThrownBy(() -> reportService.updatePursuit(1L, 10L, new PursuitRequest(List.of("시크"), null)))
+                .isInstanceOf(BadRequestException.class);
+
+        // 직접 수정은 AI를 부르지 않아서 계속 가능
+        reportService.updatePursuit(1L, 10L, new PursuitRequest(null, "내가 쓴 문장"));
+        verifyNoInteractions(ai);
+        assertThat(report.getPursuitLine()).isEqualTo("내가 쓴 문장");
     }
 
     @Test
     void 남의_리포트는_404() {
-        when(reportDao.selectByIdAndMember(10L, 2L)).thenReturn(null);
-
-        assertThatThrownBy(() -> reportService.getReport(2L, 10L))
+        assertThatThrownBy(() -> reportService.getReport(2L, 10L)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> reportService.delete(2L, 10L)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> reportService.update(2L, 10L, new ReportUpdateRequest("제목", null)))
                 .isInstanceOf(NotFoundException.class);
     }
 
-    @Test
-    void 남의_리포트는_수정_삭제도_404() {
-        when(reportDao.updateMemo(10L, 2L, "x")).thenReturn(0);
-        when(reportDao.delete(10L, 2L)).thenReturn(0);
-
-        assertThatThrownBy(() -> reportService.updateMemo(2L, 10L, "x")).isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> reportService.delete(2L, 10L)).isInstanceOf(NotFoundException.class);
-    }
-
-    @Test
-    void 상세는_대표_아래에_대안을_붙인다() {
-        Report saved = new Report();
-        saved.setId(10L);
-        saved.setBudget("VALUE");
-        when(reportDao.selectByIdAndMember(10L, 1L)).thenReturn(saved);
-        when(reportDao.selectEdits(10L)).thenReturn(List.of());
-        when(reportDao.selectProcedures(10L)).thenReturn(List.of(
-                procRow(2, "슈링크", "2.00", 1, null, "F1_jaw_lift"),
-                procRow(1, "울쎄라", "4.00", 1, 2L, null),
-                procRow(19, "턱 보톡스", "3.00", 2, null, "F3_square_jaw")));
-
-        ReportDetailResponse detail = reportService.getReport(1L, 10L);
-
-        assertThat(detail.recommendations()).extracting(r -> r.procedure().name())
-                .containsExactly("슈링크", "턱 보톡스");
-        assertThat(detail.recommendations().get(0).alternatives()).extracting(a -> a.procedure().name())
-                .containsExactly("울쎄라");
-        assertThat(detail.recommendations().get(0).reasonFilters()).containsExactly("F1_jaw_lift");
-    }
-
-    private static ReportProcedureRow procRow(long id, String name, String score, int rank,
-                                              Long altOf, String reasons) {
-        ReportProcedureRow r = new ReportProcedureRow();
-        r.setProcedureId(id);
-        r.setName(name);
-        r.setScore(new BigDecimal(score));
-        r.setRankNo(rank);
-        r.setAlternativeOf(altOf);
-        r.setReasonFilters(reasons);
-        return r;
+    private static ProcedureRow procedure(long id, String name) {
+        ProcedureRow row = new ProcedureRow();
+        row.setId(id);
+        row.setName(name);
+        return row;
     }
 }

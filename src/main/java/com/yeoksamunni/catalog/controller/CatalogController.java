@@ -3,6 +3,7 @@ package com.yeoksamunni.catalog.controller;
 import com.yeoksamunni.catalog.dto.FilterProcedureResponse;
 import com.yeoksamunni.catalog.dto.FilterResponse;
 import com.yeoksamunni.catalog.dto.ProcedureDetailResponse;
+import com.yeoksamunni.catalog.dto.ProcedureOption;
 import com.yeoksamunni.catalog.dto.RegionResponse;
 import com.yeoksamunni.catalog.service.CatalogService;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,12 @@ public class CatalogController {
     @GetMapping("/filters/{filterCode}/procedures")
     public List<FilterProcedureResponse> proceduresByFilter(@PathVariable String filterCode) {
         return catalogService.getProceduresByFilter(filterCode);
+    }
+
+    // 시술 전체 목록 (캘린더, 수다방에서 고를 때)
+    @GetMapping("/procedures")
+    public List<ProcedureOption> procedures() {
+        return catalogService.getProcedures();
     }
 
     // 시술 상세 + 가격 옵션

@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class ReportListRow {
     private Long id;
+    private String title;
     private String budget;
     private String memo;
     private LocalDateTime createdAt;

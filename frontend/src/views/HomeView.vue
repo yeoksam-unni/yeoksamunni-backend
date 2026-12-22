@@ -1,69 +1,63 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { getReports, logout } from '../api'
+import { getPosts, getSchedules } from '../api'
+import TabBar from '../components/TabBar.vue'
+import { changed } from '../design'
+import { dateTimeText } from '../format'
 import { member } from '../member'
 
-const router = useRouter()
-const reports = ref([])
-const loading = ref(true)
+const next = ref(null)    // 가장 가까운 일정
+const posts = ref([])
 const error = ref('')
 
 onMounted(async () => {
   try {
-    reports.value = await getReports()
+    const [schedules, page] = await Promise.all([getSchedules(), getPosts()])
+    next.value = schedules[0] ?? null
+    posts.value = page.posts.slice(0, 3)
   } catch (e) {
-    if (e.status === 401) return goLogin() // 로그인 시간이 끝난 경우
     error.value = e.message
-  } finally {
-    loading.value = false
   }
 })
-
-async function onLogout() {
-  try {
-    await logout()
-    goLogin()
-  } catch (e) {
-    error.value = e.message
-  }
-}
-
-function goLogin() {
-  member.value = null
-  router.push('/login')
-}
-
-const dateText = (value) => new Date(value).toLocaleDateString('ko-KR')
 </script>
 
 <template>
   <main class="screen">
-    <header class="bar">
-      <span class="logo">역삼언니</span>
-      <button class="text" @click="onLogout">로그아웃</button>
-    </header>
+    <header class="bar"><span class="logo">역삼언니</span></header>
 
     <div class="scroll home">
-      <h1>{{ member?.nickname }}님,<br />어떤 모습이 궁금해요?</h1>
+      <h1>{{ member?.nickname }}님, 안녕하세요?</h1>
 
-      <!-- TODO 얼굴 디자인 화면이 생기면 RouterLink로 바꾸기 -->
-      <div class="start">
+      <RouterLink class="start" to="/design">
         <img src="/portrait.jpg" alt="" />
-        <button class="btn primary" disabled>얼굴 디자인 (준비 중)</button>
-      </div>
+        <span class="btn primary">{{ changed ? '이어서 디자인하기' : '얼굴 디자인 시작하기' }}</span>
+      </RouterLink>
 
-      <h2>내 리포트</h2>
-      <p v-if="loading" class="sub">불러오는 중</p>
-      <p v-else-if="error" class="error" role="alert">{{ error }}</p>
-      <p v-else-if="!reports.length" class="sub">아직 만든 리포트가 없어요. 부위를 바꿔보면 여기에 모여요.</p>
-      <ul v-else class="cards">
-        <li v-for="report in reports" :key="report.id" class="card">
-          <small class="sub">{{ dateText(report.createdAt) }} · {{ report.editCount }}곳 바꿈</small>
-          <h3>{{ report.topProcedures.join(', ') || '추천 시술 없음' }}</h3>
-          <p v-if="report.memo" class="sub">{{ report.memo }}</p>
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+
+      <ul class="links">
+        <li>
+          <RouterLink to="/calendar">
+            <b>시술 캘린더</b>
+            <span class="sub">{{ next ? `${dateTimeText(next.scheduledAt)} ${next.title}` : '상담이나 시술 날짜를 적어두세요' }}</span>
+          </RouterLink>
+        </li>
+        <li>
+          <RouterLink to="/fortune">
+            <b>관상 AI</b>
+            <span class="sub">내 얼굴형으로 재미로 보는 관상</span>
+          </RouterLink>
+        </li>
+      </ul>
+
+      <div class="title-row"><h2>수다방 새 글</h2><RouterLink class="text more" to="/posts">더 보기</RouterLink></div>
+      <p v-if="!posts.length && !error" class="sub">아직 글이 없어요. 첫 글을 남겨보세요.</p>
+      <ul class="links">
+        <li v-for="post in posts" :key="post.id">
+          <RouterLink :to="`/posts/${post.id}`"><b>{{ post.title }}</b><span class="sub">{{ post.procedureName ?? '자유 수다' }}, 댓글 {{ post.commentCount }}</span></RouterLink>
         </li>
       </ul>
     </div>
+    <TabBar />
   </main>
 </template>

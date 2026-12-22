@@ -25,7 +25,17 @@ public interface ReportDao {
 
     List<ReportProcedureRow> selectProcedures(Long reportId);
 
-    int updateMemo(@Param("id") Long id, @Param("memberId") Long memberId, @Param("memo") String memo);
+    // null인 값은 바꾸지 않음
+    int updateReport(@Param("id") Long id, @Param("memberId") Long memberId,
+                     @Param("title") String title, @Param("memo") String memo);
+
+    int updatePursuit(Report report);
+
+    List<ReportQuestion> selectQuestions(Long reportId);
+
+    int insertQuestions(@Param("reportId") Long reportId, @Param("questions") List<ReportQuestion> questions);
+
+    int deleteQuestions(Long reportId);
 
     // report_edit, report_procedure는 ON DELETE CASCADE로 같이 삭제
     int delete(@Param("id") Long id, @Param("memberId") Long memberId);

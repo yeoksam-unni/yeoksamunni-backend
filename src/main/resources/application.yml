@@ -12,6 +12,11 @@ spring:
     url: jdbc:mysql://localhost:3306/yeoksam?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true
     username: ${DB_USERNAME:ssafy}
     password: ${DB_PASSWORD:ssafy}
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 16MB
+      file-size-threshold: 16MB   # 얼굴 사진을 임시 파일로도 남기지 않고 메모리에서만 처리
   sql:
     init:
       mode: always            # 로컬 개발용: 실행할 때마다 schema.sql 실행 (IF NOT EXISTS라 데이터는 유지)
@@ -26,5 +31,8 @@ mybatis:
     map-underscore-to-camel-case: true
 
 yeoksam:
+  engine:                         # Python AI 서버 (yeoksamunni-AI 레포)
+    url: ${ENGINE_URL:http://localhost:8000}
+    key: ${ENGINE_KEY:local-dev-key}   # AI 서버의 ENGINE_KEY와 같아야 함
   cors:
     allowed-origins: http://localhost:5173

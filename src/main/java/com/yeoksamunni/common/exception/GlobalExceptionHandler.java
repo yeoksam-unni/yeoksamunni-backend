@@ -7,6 +7,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -52,6 +53,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException e) {
         return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_INPUT", e.getMessage()));
+    }
+
+    // AI 서버 호출 실패 → 400, 413, 422, 503
+    @ExceptionHandler(AiEngineException.class)
+    public ResponseEntity<ErrorResponse> handleAiEngine(AiEngineException e) {
+        return ResponseEntity.status(e.getStatus()).body(new ErrorResponse("AI_ERROR", e.getMessage()));
+    }
+
+    // 사진 용량 초과 → 413
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> handleTooLarge(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(413).body(new ErrorResponse("PHOTO_TOO_LARGE", "사진은 15MB 이하로 올려주세요"));
     }
 
     // 없는 리소스 (남의 리포트 포함) → 404

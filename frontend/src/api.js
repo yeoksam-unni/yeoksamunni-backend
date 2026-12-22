@@ -1,11 +1,17 @@
 // 백엔드 호출은 모두 여기를 거침
+
+// 로그인 시간이 끝났을 때 할 일. router.js에서 넣어줌
+export const session = { onExpired: () => {} }
+
 async function request(method, url, body) {
+  const isForm = body instanceof FormData
   let res
   try {
     res = await fetch('/api' + url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : {},
-      body: body ? JSON.stringify(body) : undefined,
+      // 사진(FormData)은 브라우저가 형식을 알아서 붙임
+      headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+      body: body && !isForm ? JSON.stringify(body) : body,
     })
   } catch {
     throw new Error('서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.')
@@ -15,6 +21,7 @@ async function request(method, url, body) {
   const data = await res.json().catch(() => null)
 
   if (!res.ok) {
+    if (data?.code === 'UNAUTHORIZED' && url !== '/members/me') session.onExpired()
     // 백엔드 ErrorResponse: { code, message }
     const error = new Error(data?.message ?? '서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.')
     error.status = res.status
@@ -23,8 +30,50 @@ async function request(method, url, body) {
   return data
 }
 
+// 회원
 export const signup = (form) => request('POST', '/members/signup', form)
 export const login = (form) => request('POST', '/members/login', form)
 export const logout = () => request('POST', '/members/logout')
 export const getMe = () => request('GET', '/members/me')
+
+// 부위·필터·시술 목록
+export const getRegions = () => request('GET', '/catalog/regions')
+export const getProcedures = () => request('GET', '/catalog/procedures')
+
+// AI (Spring이 Python AI 서버로 넘김)
+export function analyzeFace(photo) {
+  const form = new FormData()
+  form.append('photo', photo, 'photo.jpg')
+  return request('POST', '/faces/analyze', form)
+}
+export const renderFace = (body) => request('POST', '/faces/render', body)
+export const startFromChugumi = (body) => request('POST', '/faces/chugumi', body)
+export const readFortune = (body) => request('POST', '/faces/fortune', body)
+
+// 리포트
+export const createReport = (body) => request('POST', '/reports', body)
 export const getReports = () => request('GET', '/reports')
+export const getReport = (id) => request('GET', `/reports/${id}`)
+export const updateReport = (id, body) => request('PATCH', `/reports/${id}`, body)
+export const updatePursuit = (id, body) => request('PUT', `/reports/${id}/pursuit`, body)
+export const deleteReport = (id) => request('DELETE', `/reports/${id}`)
+
+// 챗봇, 피부과에서 물어볼 질문
+export const getChat = (id) => request('GET', `/reports/${id}/chat`)
+export const askChat = (id, question) => request('POST', `/reports/${id}/chat`, { question })
+export const makeQuestions = (id) => request('POST', `/reports/${id}/questions`)
+
+// 시술 일정. month: '2026-12', 없으면 다가오는 일정
+export const getSchedules = (month) => request('GET', '/schedules' + (month ? `?month=${month}` : ''))
+export const createSchedule = (body) => request('POST', '/schedules', body)
+export const updateSchedule = (id, body) => request('PUT', `/schedules/${id}`, body)
+export const deleteSchedule = (id) => request('DELETE', `/schedules/${id}`)
+
+// 수다방
+export const getPosts = (params = {}) => request('GET', '/posts?' + new URLSearchParams(params))
+export const getPost = (id) => request('GET', `/posts/${id}`)
+export const createPost = (body) => request('POST', '/posts', body)
+export const updatePost = (id, body) => request('PUT', `/posts/${id}`, body)
+export const deletePost = (id) => request('DELETE', `/posts/${id}`)
+export const createComment = (id, content) => request('POST', `/posts/${id}/comments`, { content })
+export const deleteComment = (id, commentId) => request('DELETE', `/posts/${id}/comments/${commentId}`)

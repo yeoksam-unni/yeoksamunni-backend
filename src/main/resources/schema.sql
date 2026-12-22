@@ -122,3 +122,102 @@ CREATE TABLE IF NOT EXISTS report_procedure (
     CONSTRAINT fk_rp_report    FOREIGN KEY (report_id)    REFERENCES report (id) ON DELETE CASCADE,
     CONSTRAINT fk_rp_procedure FOREIGN KEY (procedure_id) REFERENCES procedure_info (id)
 );
+
+-- 이미 만들어진 report 테이블에 새 컬럼 추가 (컬럼이 없을 때만 실행됨. 직접 ALTER 할 필요 없음)
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'report' AND column_name = 'title') = 0,
+    'ALTER TABLE report
+        ADD COLUMN title         VARCHAR(50)  NULL AFTER member_id,
+        ADD COLUMN face_shape    VARCHAR(40)  NULL,
+        ADD COLUMN now_mood      VARCHAR(100) NULL,
+        ADD COLUMN pursuit_types VARCHAR(20)  NULL,
+        ADD COLUMN pursuit_line  VARCHAR(100) NULL,
+        ADD COLUMN pursuit_retry INT          NOT NULL DEFAULT 0,
+        ADD COLUMN summary       VARCHAR(500) NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'report_procedure' AND column_name = 'level') = 0,
+    'ALTER TABLE report_procedure
+        ADD COLUMN level      VARCHAR(10)  NULL,
+        ADD COLUMN reason     VARCHAR(300) NULL,
+        ADD COLUMN cost_text  VARCHAR(50)  NULL,
+        ADD COLUMN cost_basis VARCHAR(100) NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 리포트에 대한 챗봇 대화. question은 전화번호·이메일 등을 가린 질문
+CREATE TABLE IF NOT EXISTS chat_message (
+    id            BIGINT        NOT NULL AUTO_INCREMENT,
+    report_id     BIGINT        NOT NULL,
+    question      VARCHAR(500)  NOT NULL,
+    answer        TEXT          NOT NULL,
+    status        VARCHAR(20)   NOT NULL,               -- ok / urgent / consult / clarify / insufficient / price_db
+    procedure_ids VARCHAR(200)  NULL,                   -- 답변에 나온 시술 id (쉼표 구분)
+    sources       TEXT          NULL,                   -- 출처. 한 줄에 하나씩 "이름<탭>주소"
+    created_at    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_chat_report FOREIGN KEY (report_id) REFERENCES report (id) ON DELETE CASCADE
+);
+
+-- 최종 리포트의 '피부과에서 물어볼 질문'. basic이 1이면 챗봇 질문이 없어서 넣은 기본 질문
+CREATE TABLE IF NOT EXISTS report_question (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    report_id  BIGINT       NOT NULL,
+    question   VARCHAR(500) NOT NULL,
+    basic      TINYINT(1)   NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_rq_report FOREIGN KEY (report_id) REFERENCES report (id) ON DELETE CASCADE
+);
+
+-- =========================================================
+-- 시술 일정 (캘린더)
+-- =========================================================
+
+CREATE TABLE IF NOT EXISTS schedule (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT       NOT NULL,
+    procedure_id BIGINT       NULL,                     -- 목록에 없는 일정이면 NULL
+    title        VARCHAR(50)  NOT NULL,
+    scheduled_at DATETIME     NOT NULL,
+    memo         VARCHAR(500) NULL,
+    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_schedule_member (member_id, scheduled_at),
+    CONSTRAINT fk_schedule_member    FOREIGN KEY (member_id)    REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT fk_schedule_procedure FOREIGN KEY (procedure_id) REFERENCES procedure_info (id)
+);
+
+-- =========================================================
+-- 수다방 (시술 정보 공유 게시판)
+-- =========================================================
+
+CREATE TABLE IF NOT EXISTS post (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT       NOT NULL,
+    procedure_id BIGINT       NULL,                     -- NULL이면 자유 수다
+    title        VARCHAR(100) NOT NULL,
+    content      VARCHAR(3000) NOT NULL,
+    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_post_procedure (procedure_id, id),
+    CONSTRAINT fk_post_member    FOREIGN KEY (member_id)    REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT fk_post_procedure FOREIGN KEY (procedure_id) REFERENCES procedure_info (id)
+);
+
+CREATE TABLE IF NOT EXISTS post_comment (
+    id         BIGINT       NOT NULL AUTO_INCREMENT,
+    post_id    BIGINT       NOT NULL,
+    member_id  BIGINT       NOT NULL,
+    content    VARCHAR(500) NOT NULL,
+    created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_comment_post   FOREIGN KEY (post_id)   REFERENCES post (id)   ON DELETE CASCADE,
+    CONSTRAINT fk_comment_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);

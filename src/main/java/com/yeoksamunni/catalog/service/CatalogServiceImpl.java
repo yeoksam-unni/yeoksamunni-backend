@@ -49,6 +49,13 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
+    public List<ProcedureOption> getProcedures() {
+        return catalogDao.selectProcedures().stream()
+                .map(p -> new ProcedureOption(p.getId(), p.getName(), p.getCategory(), p.getDurationText(), p.getDowntimeText()))
+                .toList();
+    }
+
+    @Override
     public ProcedureDetailResponse getProcedure(Long id) {
         ProcedureRow row = catalogDao.selectProcedure(id);
         if (row == null) {

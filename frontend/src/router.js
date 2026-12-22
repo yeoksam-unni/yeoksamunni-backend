@@ -1,24 +1,64 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { session } from './api'
+import { setImage } from './design'
+import { seenGuide } from './guide'
 import { checkLogin, member } from './member'
+import CalendarView from './views/CalendarView.vue'
+import ChatView from './views/ChatView.vue'
+import DesignView from './views/DesignView.vue'
+import FortuneView from './views/FortuneView.vue'
+import GuideView from './views/GuideView.vue'
 import HomeView from './views/HomeView.vue'
 import LoginView from './views/LoginView.vue'
+import MyView from './views/MyView.vue'
+import PostEditView from './views/PostEditView.vue'
+import PostsView from './views/PostsView.vue'
+import PostView from './views/PostView.vue'
+import ReportView from './views/ReportView.vue'
+import ResultView from './views/ResultView.vue'
 import SignupView from './views/SignupView.vue'
 
 const router = createRouter({
   // 주소가 /#/login 형태. Spring static에 넣어도 추가 설정 없이 새로고침이 됨
   history: createWebHashHistory(),
   routes: [
-    { path: '/', component: HomeView, meta: { needLogin: true } },
-    { path: '/login', component: LoginView },
-    { path: '/signup', component: SignupView },
+    { path: '/login', component: LoginView, meta: { guest: true } },
+    { path: '/signup', component: SignupView, meta: { guest: true } },
+
+    { path: '/', component: HomeView },
+    { path: '/my', component: MyView },
+    { path: '/calendar', component: CalendarView },
+    { path: '/fortune', component: FortuneView },
+
+    // 디자인 → 리포트 만들기 → 리포트 → 챗봇
+    { path: '/guide', component: GuideView },
+    { path: '/design', component: DesignView, beforeEnter: () => seenGuide() || '/guide' }, // 처음이면 설명부터
+    { path: '/result', component: ResultView },
+    { path: '/reports/:id(\\d+)', component: ReportView, props: true },
+    { path: '/reports/:id(\\d+)/chat', component: ChatView, props: true },
+
+    // 수다방
+    { path: '/posts', component: PostsView },
+    { path: '/posts/new', component: PostEditView },
+    { path: '/posts/:id(\\d+)', component: PostView, props: true },
+    { path: '/posts/:id(\\d+)/edit', component: PostEditView, props: true },
+
     { path: '/:any(.*)*', redirect: '/' },
   ],
 })
 
+// guest 화면(로그인, 회원가입)이 아니면 로그인이 필요함
 router.beforeEach(async (to) => {
   await checkLogin()
-  if (to.meta.needLogin && !member.value) return '/login'
-  if (!to.meta.needLogin && member.value) return '/'
+  if (!to.meta.guest && !member.value) return '/login'
+  if (to.meta.guest && member.value) return '/'
 })
+
+export function goLogin() {
+  member.value = null
+  setImage(null) // 다음 사람에게 내 사진이 보이지 않게
+  router.push('/login')
+}
+session.onExpired = goLogin
 
 export default router

@@ -1,48 +1,71 @@
 package com.yeoksamunni.report.service;
 
-import com.yeoksamunni.catalog.dto.ProcedureSummary;
+import com.yeoksamunni.catalog.dao.CatalogDao;
+import com.yeoksamunni.catalog.dto.ProcedureRow;
+import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
+import com.yeoksamunni.face.dto.AiFaceShape;
+import com.yeoksamunni.face.dto.AiMood;
+import com.yeoksamunni.face.dto.AiReport;
+import com.yeoksamunni.face.service.AiEngineClient;
 import com.yeoksamunni.recommend.dto.Budget;
-import com.yeoksamunni.recommend.dto.RecommendedProcedure;
-import com.yeoksamunni.recommend.service.RecommendService;
+import com.yeoksamunni.recommend.dto.EditItem;
 import com.yeoksamunni.report.dao.ReportDao;
 import com.yeoksamunni.report.dto.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ReportServiceImpl implements ReportService {
 
+    static final int PURSUIT_RETRY_LIMIT = 3;       // AI 호출 비용이 들어서 제한
+    private static final String NOTICE =
+            "의학적 진단이 아닌 참고 정보예요. 비용과 효과는 병원과 개인에 따라 달라요. 시술 여부는 의료진과 상담해 주세요.";
+
     private final ReportDao reportDao;
-    private final RecommendService recommendService;
+    private final CatalogDao catalogDao;
+    private final AiEngineClient aiEngineClient;
+    private final ReportSaver reportSaver;
 
     @Override
-    @Transactional
     public ReportDetailResponse create(Long memberId, ReportCreateRequest request) {
+        Map<String, BigDecimal> edits = toMap(request.edits());
         Budget budget = request.budget() == null ? Budget.EFFECT : request.budget();
 
-        // 1. 추천 계산 (없는 필터·중복 필터는 여기서 400)
-        List<RecommendedProcedure> recommendations = recommendService.recommend(request.edits(), budget);
+        // 1. 얼굴형, 지금 분위기, 추구미를 AI에 동시에 물어봄
+        CompletableFuture<AiFaceShape.Shape> shapeCall = CompletableFuture.supplyAsync(() -> faceShape(request));
+        CompletableFuture<String> nowMoodCall = CompletableFuture.supplyAsync(() -> nowMood(request));
+        CompletableFuture<AiMood> pursuitCall = CompletableFuture.supplyAsync(() -> aiEngineClient.pursuitMood(edits, null));
+        AiFaceShape.Shape shape = join(shapeCall);
+        String nowMood = join(nowMoodCall);
+        AiMood pursuit = join(pursuitCall);
 
-        // 2. 리포트 본체 저장 → id 생성
+        // 2. 추천 시술과 이유, 요약
+        AiReport ai = aiEngineClient.report(edits, request.areas(), budget.name().toLowerCase(),
+                pursuit.types(), shape == null ? null : shape.shape());
+
+        // 3. 저장
         Report report = new Report();
         report.setMemberId(memberId);
+        report.setTitle(isBlank(request.title()) ? "나의 디자인" : request.title().strip());
         report.setBudget(budget.name());
         report.setMemo(request.memo());
-        reportDao.insertReport(report);
+        report.setFaceShape(shapeText(shape));
+        report.setNowMood(nowMood);
+        report.setPursuitTypes(String.join(",", pursuit.types()));
+        report.setPursuitLine(pursuit.line());
+        report.setSummary(ai.summary());
+        Long id = reportSaver.save(report, request.edits(), toReportProcedures(ai, procedureIds()));
 
-        // 3. 편집 기록, 추천 결과(대표 + 대안) 저장
-        reportDao.insertEdits(report.getId(), request.edits());
-        List<ReportProcedure> items = toReportProcedures(recommendations);
-        if (!items.isEmpty()) {
-            reportDao.insertProcedures(report.getId(), items);
-        }
-
-        return getReport(memberId, report.getId());
+        return getReport(memberId, id);
     }
 
     @Override
@@ -59,18 +82,47 @@ public class ReportServiceImpl implements ReportService {
         List<ReportDetailResponse.Edit> edits = reportDao.selectEdits(reportId).stream()
                 .map(ReportDetailResponse.Edit::from)
                 .toList();
+        ReportDetailResponse.Pursuit pursuit = new ReportDetailResponse.Pursuit(split(report.getPursuitTypes()),
+                report.getPursuitLine(), Math.max(0, PURSUIT_RETRY_LIMIT - report.getPursuitRetry()));
 
-        return new ReportDetailResponse(report.getId(), report.getBudget(), report.getMemo(),
-                report.getCreatedAt(), report.getUpdatedAt(), edits,
-                toRecommendations(reportDao.selectProcedures(reportId)));
+        return new ReportDetailResponse(report.getId(), report.getTitle(), report.getBudget(), report.getMemo(),
+                report.getCreatedAt(), report.getUpdatedAt(), report.getFaceShape(), report.getNowMood(),
+                pursuit, report.getSummary(), edits,
+                toRecommendations(reportDao.selectProcedures(reportId)),
+                reportDao.selectQuestions(reportId), NOTICE);
     }
 
     @Override
-    @Transactional
-    public ReportDetailResponse updateMemo(Long memberId, Long reportId, String memo) {
-        if (reportDao.updateMemo(reportId, memberId, memo) == 0) {
-            throw new NotFoundException("리포트를 찾을 수 없습니다");
+    public ReportDetailResponse update(Long memberId, Long reportId, ReportUpdateRequest request) {
+        findMine(memberId, reportId);
+        reportDao.updateReport(reportId, memberId, request.title(), request.memo());
+        return getReport(memberId, reportId);
+    }
+
+    @Override
+    public ReportDetailResponse updatePursuit(Long memberId, Long reportId, PursuitRequest request) {
+        Report report = findMine(memberId, reportId);
+        List<String> now = split(report.getPursuitTypes());
+        List<String> types = request.types() == null ? now : request.types();
+
+        if (!isBlank(request.line())) {
+            report.setPursuitLine(request.line().strip());      // 직접 쓴 문장은 AI를 부르지 않음
+        } else {
+            if (types.isEmpty()) {
+                throw new BadRequestException("분위기를 골라주세요");
+            }
+            if (new HashSet<>(types).equals(new HashSet<>(now))) {      // 같은 분위기로 다른 문장 보기
+                if (report.getPursuitRetry() >= PURSUIT_RETRY_LIMIT) {
+                    throw new BadRequestException("다른 문장은 " + PURSUIT_RETRY_LIMIT + "번까지 볼 수 있어요. 직접 수정해보세요.");
+                }
+                report.setPursuitRetry(report.getPursuitRetry() + 1);
+            }
+            Map<String, BigDecimal> edits = new LinkedHashMap<>();
+            reportDao.selectEdits(reportId).forEach(e -> edits.put(e.getFilterCode(), e.getStrength()));
+            report.setPursuitLine(aiEngineClient.pursuitMood(edits, types).line());
         }
+        report.setPursuitTypes(String.join(",", types));
+        reportDao.updatePursuit(report);
         return getReport(memberId, reportId);
     }
 
@@ -91,46 +143,116 @@ public class ReportServiceImpl implements ReportService {
         return report;
     }
 
-    // 추천 결과 → 저장용 행 (대표는 rankNo 순서, 대안은 alternativeOf에 대표 시술 id)
-    static List<ReportProcedure> toReportProcedures(List<RecommendedProcedure> recommendations) {
-        List<ReportProcedure> items = new ArrayList<>();
-        int rank = 1;
-        for (RecommendedProcedure rec : recommendations) {
-            Long mainId = rec.procedure().id();
-            items.add(new ReportProcedure(mainId, rec.score(), rank, null, String.join(",", rec.reasonFilters())));
-            int altRank = 1;
-            for (RecommendedProcedure.Alternative alt : rec.alternatives()) {
-                items.add(new ReportProcedure(alt.procedure().id(), alt.score(), altRank++, mainId, null));
-            }
-            rank++;
+    /* ---------- AI ---------- */
+
+    private AiFaceShape.Shape faceShape(ReportCreateRequest request) {
+        if (request.image() == null || request.landmarks() == null) {
+            return null;
         }
-        return items;
+        AiFaceShape face = aiEngineClient.faceShape(request.image(), request.landmarks());
+        return face.frontal() ? face.faceShape() : null;    // 고개가 돌아간 사진은 정확하지 않아서 뺌
     }
 
-    // 저장된 행 → 응답 (대표 아래에 대안을 붙임)
-    static List<RecommendedProcedure> toRecommendations(List<ReportProcedureRow> rows) {
-        Map<Long, List<RecommendedProcedure.Alternative>> altsByMain = new HashMap<>();
-        for (ReportProcedureRow row : rows) {
-            if (row.getAlternativeOf() != null) {
-                altsByMain.computeIfAbsent(row.getAlternativeOf(), k -> new ArrayList<>())
-                        .add(new RecommendedProcedure.Alternative(summary(row), row.getScore()));
+    // 동의했을 때만 사진을 보냄. 실패해서 온 준비된 문장은 저장하지 않음
+    private String nowMood(ReportCreateRequest request) {
+        if (!Boolean.TRUE.equals(request.moodConsent()) || request.image() == null) {
+            return null;
+        }
+        AiMood mood = aiEngineClient.nowMood(request.image());
+        return "llm".equals(mood.source()) ? mood.line() : null;
+    }
+
+    // 비동기 호출에서 난 예외를 원래 예외로 다시 던짐 (GlobalExceptionHandler가 처리하도록)
+    private static <T> T join(CompletableFuture<T> call) {
+        try {
+            return call.join();
+        } catch (CompletionException e) {
+            throw e.getCause() instanceof RuntimeException cause ? cause : e;
+        }
+    }
+
+    /* ---------- 변환 ---------- */
+
+    private static Map<String, BigDecimal> toMap(List<EditItem> items) {
+        Map<String, BigDecimal> edits = new LinkedHashMap<>();
+        for (EditItem item : items) {
+            if (edits.put(item.filterCode(), item.strength()) != null) {
+                throw new BadRequestException("같은 필터가 두 번 들어왔습니다: " + item.filterCode());
             }
         }
+        return edits;
+    }
 
+    // AI는 시술 이름으로 답하므로 DB의 id를 찾을 표
+    private Map<String, Long> procedureIds() {
+        return catalogDao.selectProcedures().stream()
+                .collect(Collectors.toMap(ProcedureRow::getName, ProcedureRow::getId));
+    }
+
+    // AI 추천 → 저장용 행 (대표는 rankNo 순서, 대안은 alternativeOf에 대표 시술 id). DB에 없는 이름은 뺌
+    static List<ReportProcedure> toReportProcedures(AiReport ai, Map<String, Long> ids) {
+        List<ReportProcedure> rows = new ArrayList<>();
+        int rank = 1;
+        for (AiReport.Item item : ai.recommendations()) {
+            Long mainId = ids.get(item.procedure());
+            if (mainId == null) {
+                continue;
+            }
+            String filters = item.because().stream().map(AiReport.Because::filter).collect(Collectors.joining(","));
+            rows.add(new ReportProcedure(mainId, item.score(), rank++, null, filters, item.level(),
+                    ai.reasons().get(item.procedure()), item.cost().text(), item.cost().basis()));
+            int altRank = 1;
+            for (AiReport.Alternative alt : item.alternatives()) {
+                if (ids.containsKey(alt.procedure())) {
+                    rows.add(new ReportProcedure(ids.get(alt.procedure()), alt.score(), altRank++, mainId,
+                            null, null, null, null, null));
+                }
+            }
+        }
+        return rows;
+    }
+
+    // 저장된 행 → 응답 (대표 아래에 대안 이름을 붙임)
+    static List<ReportDetailResponse.Recommendation> toRecommendations(List<ReportProcedureRow> rows) {
+        Map<Long, List<String>> altsByMain = new HashMap<>();
+        for (ReportProcedureRow row : rows) {
+            if (row.getAlternativeOf() != null) {
+                altsByMain.computeIfAbsent(row.getAlternativeOf(), k -> new ArrayList<>()).add(row.getName());
+            }
+        }
         return rows.stream()
                 .filter(row -> row.getAlternativeOf() == null)
                 .sorted(Comparator.comparingInt(ReportProcedureRow::getRankNo))
-                .map(row -> new RecommendedProcedure(summary(row), row.getScore(), splitReasons(row.getReasonFilters()),
+                .map(row -> new ReportDetailResponse.Recommendation(row.getProcedureId(), row.getName(), row.getCategory(),
+                        row.getLevel(), row.getScore(), row.getReason(), split(row.getReasonFilters()),
+                        costText(row), row.getCostBasis(), row.getDurationText(), row.getDowntimeText(),
                         altsByMain.getOrDefault(row.getProcedureId(), List.of())))
                 .toList();
     }
 
-    private static List<String> splitReasons(String joined) {
-        return joined == null || joined.isBlank() ? List.of() : List.of(joined.split(","));
+    // 예전에 만든 리포트는 costText가 없어서 DB 가격 범위를 씀
+    private static String costText(ReportProcedureRow row) {
+        if (row.getCostText() != null || row.getPriceMin() == null) {
+            return row.getCostText();
+        }
+        return row.getPriceMin().equals(row.getPriceMax())
+                ? row.getPriceMin() + "만원"
+                : row.getPriceMin() + "~" + row.getPriceMax() + "만원";
     }
 
-    private static ProcedureSummary summary(ReportProcedureRow row) {
-        return new ProcedureSummary(row.getProcedureId(), row.getName(), row.getCategory(),
-                row.getPickGroup(), row.getPriceMin(), row.getPriceMax());
+    // "달걀형 (하트형과 중간)"
+    private static String shapeText(AiFaceShape.Shape shape) {
+        if (shape == null) {
+            return null;
+        }
+        return shape.mixedWith() == null ? shape.shape() : shape.shape() + " (" + shape.mixedWith() + "과 중간)";
+    }
+
+    private static List<String> split(String joined) {
+        return isBlank(joined) ? List.of() : List.of(joined.split(","));
+    }
+
+    private static boolean isBlank(String text) {
+        return text == null || text.isBlank();
     }
 }

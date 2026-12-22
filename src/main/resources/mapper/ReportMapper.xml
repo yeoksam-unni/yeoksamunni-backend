@@ -4,8 +4,8 @@
 
     <insert id="insertReport" parameterType="com.yeoksamunni.report.dto.Report"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO report (member_id, budget, memo)
-        VALUES (#{memberId}, #{budget}, #{memo})
+        INSERT INTO report (member_id, title, budget, memo, face_shape, now_mood, pursuit_types, pursuit_line, summary)
+        VALUES (#{memberId}, #{title}, #{budget}, #{memo}, #{faceShape}, #{nowMood}, #{pursuitTypes}, #{pursuitLine}, #{summary})
     </insert>
 
     <insert id="insertEdits">
@@ -17,16 +17,18 @@
     </insert>
 
     <insert id="insertProcedures">
-        INSERT INTO report_procedure (report_id, procedure_id, score, rank_no, alternative_of, reason_filters)
+        INSERT INTO report_procedure (report_id, procedure_id, score, rank_no, alternative_of, reason_filters,
+                                      level, reason, cost_text, cost_basis)
         VALUES
         <foreach collection="items" item="i" separator=",">
-            (#{reportId}, #{i.procedureId}, #{i.score}, #{i.rankNo}, #{i.alternativeOf}, #{i.reasonFilters})
+            (#{reportId}, #{i.procedureId}, #{i.score}, #{i.rankNo}, #{i.alternativeOf}, #{i.reasonFilters},
+             #{i.level}, #{i.reason}, #{i.costText}, #{i.costBasis})
         </foreach>
     </insert>
 
     <!-- 내 리포트 목록: 최신순. 대표 추천 상위 3개 이름을 | 로 연결 -->
     <select id="selectByMember" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportListRow">
-        SELECT r.id, r.budget, r.memo, r.created_at,
+        SELECT r.id, r.title, r.budget, r.memo, r.created_at,
                (SELECT COUNT(*) FROM report_edit e WHERE e.report_id = r.id) AS edit_count,
                (SELECT SUBSTRING_INDEX(GROUP_CONCAT(p.name ORDER BY rp.rank_no SEPARATOR '|'), '|', 3)
                 FROM report_procedure rp
@@ -38,7 +40,8 @@
     </select>
 
     <select id="selectByIdAndMember" resultType="com.yeoksamunni.report.dto.Report">
-        SELECT id, member_id, budget, memo, created_at, updated_at
+        SELECT id, member_id, title, budget, memo, face_shape, now_mood,
+               pursuit_types, pursuit_line, pursuit_retry, summary, created_at, updated_at
         FROM report
         WHERE id = #{id} AND member_id = #{memberId}
     </select>
@@ -52,9 +55,10 @@
     </select>
 
     <select id="selectProcedures" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportProcedureRow">
-        SELECT rp.procedure_id, p.name, p.category, p.pick_group,
+        SELECT rp.procedure_id, p.name, p.category, p.duration_text, p.downtime_text,
                pr.price_min, pr.price_max,
-               rp.score, rp.rank_no, rp.alternative_of, rp.reason_filters
+               rp.score, rp.rank_no, rp.alternative_of, rp.reason_filters,
+               rp.level, rp.reason, rp.cost_text, rp.cost_basis
         FROM report_procedure rp
         JOIN procedure_info p ON p.id = rp.procedure_id
         LEFT JOIN (
@@ -66,11 +70,40 @@
         ORDER BY rp.alternative_of IS NOT NULL, rp.rank_no
     </select>
 
-    <update id="updateMemo">
+    <update id="updateReport">
         UPDATE report
-        SET memo = #{memo}
+        SET title = COALESCE(#{title}, title),
+            memo  = COALESCE(#{memo}, memo)
         WHERE id = #{id} AND member_id = #{memberId}
     </update>
+
+    <update id="updatePursuit" parameterType="com.yeoksamunni.report.dto.Report">
+        UPDATE report
+        SET pursuit_types = #{pursuitTypes},
+            pursuit_line  = #{pursuitLine},
+            pursuit_retry = #{pursuitRetry}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectQuestions" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportQuestion">
+        SELECT question, basic
+        FROM report_question
+        WHERE report_id = #{reportId}
+        ORDER BY id
+    </select>
+
+    <insert id="insertQuestions">
+        INSERT INTO report_question (report_id, question, basic)
+        VALUES
+        <foreach collection="questions" item="q" separator=",">
+            (#{reportId}, #{q.question}, #{q.basic})
+        </foreach>
+    </insert>
+
+    <delete id="deleteQuestions" parameterType="long">
+        DELETE FROM report_question
+        WHERE report_id = #{reportId}
+    </delete>
 
     <delete id="delete">
         DELETE FROM report
