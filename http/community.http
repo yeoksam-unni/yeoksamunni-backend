@@ -1,0 +1,46 @@
+### 0. 로그인 먼저 (member.http 1번으로 가입했다는 전제)
+POST http://localhost:8080/api/members/login
+Content-Type: application/json
+
+{ "email": "rim@ssafy.com", "password": "password1234" }
+
+### ===== 시술 캘린더 =====
+
+### 1. 일정 추가 (201). procedureId는 없어도 됨
+POST http://localhost:8080/api/schedules
+Content-Type: application/json
+
+{ "procedureId": 1, "title": "울쎄라 상담", "scheduledAt": "2026-12-30T14:30:00", "memo": "질문지 챙기기" }
+
+> {% client.global.set("scheduleId", response.body.id); %}
+
+### 2. 12월 일정
+GET http://localhost:8080/api/schedules?month=2026-12
+
+### 3. 일정 삭제 (204)
+DELETE http://localhost:8080/api/schedules/{{scheduleId}}
+
+### ===== 수다방 =====
+
+### 4. 글쓰기 (201)
+POST http://localhost:8080/api/posts
+Content-Type: application/json
+
+{ "procedureId": 1, "title": "울쎄라 처음이에요", "content": "많이 아픈지 궁금해요" }
+
+> {% client.global.set("postId", response.body.post.id); %}
+
+### 5. 울쎄라 글만 보기
+GET http://localhost:8080/api/posts?procedureId=1
+
+### 6. 댓글 쓰기 (201)
+POST http://localhost:8080/api/posts/{{postId}}/comments
+Content-Type: application/json
+
+{ "content": "저는 참을 만했어요" }
+
+### 7. 글 + 댓글 보기
+GET http://localhost:8080/api/posts/{{postId}}
+
+### 8. 글 삭제 (204)
+DELETE http://localhost:8080/api/posts/{{postId}}

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.schedule.dao.ScheduleDao">
+
+    <sql id="select">
+        SELECT s.id, s.member_id, s.procedure_id, s.title, s.scheduled_at, s.memo,
+               p.name AS procedure_name, p.duration_text, p.downtime_text
+        FROM schedule s
+        LEFT JOIN procedure_info p ON p.id = s.procedure_id
+    </sql>
+
+    <select id="selectBetween" resultType="com.yeoksamunni.schedule.dto.Schedule">
+        <include refid="select"/>
+        WHERE s.member_id = #{memberId}
+          AND s.scheduled_at &gt;= #{from}
+          AND s.scheduled_at &lt; #{to}
+        ORDER BY s.scheduled_at, s.id
+    </select>
+
+    <select id="selectByIdAndMember" resultType="com.yeoksamunni.schedule.dto.Schedule">
+        <include refid="select"/>
+        WHERE s.id = #{id} AND s.member_id = #{memberId}
+    </select>
+
+    <insert id="insert" parameterType="com.yeoksamunni.schedule.dto.Schedule" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO schedule (member_id, procedure_id, title, scheduled_at, memo)
+        VALUES (#{memberId}, #{procedureId}, #{title}, #{scheduledAt}, #{memo})
+    </insert>
+
+    <update id="update" parameterType="com.yeoksamunni.schedule.dto.Schedule">
+        UPDATE schedule
+        SET procedure_id = #{procedureId},
+            title        = #{title},
+            scheduled_at = #{scheduledAt},
+            memo         = #{memo}
+        WHERE id = #{id} AND member_id = #{memberId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM schedule
+        WHERE id = #{id} AND member_id = #{memberId}
+    </delete>
+
+</mapper>

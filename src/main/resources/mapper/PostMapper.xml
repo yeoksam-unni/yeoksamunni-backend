@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.post.dao.PostDao">
+
+    <sql id="select">
+        SELECT po.id, po.member_id, po.procedure_id, po.title, po.content, po.created_at, po.updated_at,
+               m.nickname, p.name AS procedure_name,
+               (SELECT COUNT(*) FROM post_comment c WHERE c.post_id = po.id) AS comment_count,
+               po.member_id = #{me} AS mine
+        FROM post po
+        JOIN member m ON m.id = po.member_id
+        LEFT JOIN procedure_info p ON p.id = po.procedure_id
+    </sql>
+
+    <select id="selectPage" resultType="com.yeoksamunni.post.dto.Post">
+        <include refid="select"/>
+        <where>
+            <if test="procedureId != null">po.procedure_id = #{procedureId}</if>
+            <if test="onlyMine">AND po.member_id = #{me}</if>
+        </where>
+        ORDER BY po.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="selectById" resultType="com.yeoksamunni.post.dto.Post">
+        <include refid="select"/>
+        WHERE po.id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.yeoksamunni.post.dto.Post" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO post (member_id, procedure_id, title, content)
+        VALUES (#{memberId}, #{procedureId}, #{title}, #{content})
+    </insert>
+
+    <update id="update" parameterType="com.yeoksamunni.post.dto.Post">
+        UPDATE post
+        SET procedure_id = #{procedureId},
+            title        = #{title},
+            content      = #{content}
+        WHERE id = #{id} AND member_id = #{memberId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM post
+        WHERE id = #{id} AND member_id = #{memberId}
+    </delete>
+
+    <select id="selectComments" resultType="com.yeoksamunni.post.dto.Comment">
+        SELECT c.id, c.post_id, c.member_id, c.content, c.created_at, m.nickname,
+               c.member_id = #{me} AS mine
+        FROM post_comment c
+        JOIN member m ON m.id = c.member_id
+        WHERE c.post_id = #{postId}
+        ORDER BY c.id
+    </select>
+
+    <insert id="insertComment" parameterType="com.yeoksamunni.post.dto.Comment">
+        INSERT INTO post_comment (post_id, member_id, content)
+        VALUES (#{postId}, #{memberId}, #{content})
+    </insert>
+
+    <delete id="deleteComment">
+        DELETE FROM post_comment
+        WHERE id = #{id} AND post_id = #{postId} AND member_id = #{memberId}
+    </delete>
+
+</mapper>
