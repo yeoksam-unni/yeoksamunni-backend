@@ -1,16 +1,20 @@
 package com.yeoksamunni.face.service;
 
+import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.face.dto.AiFaceShape;
+import com.yeoksamunni.face.dto.AiLookalike;
 import com.yeoksamunni.face.dto.FaceRequest;
 import com.yeoksamunni.face.dto.FortuneResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
 
 // 재미로 보는 관상. 얼굴형과 비율은 AI가 재고, 풀이는 아래에 정해둔 문구에서 고름 (항상 긍정적인 말만)
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FortuneService {
@@ -27,6 +31,16 @@ public class FortuneService {
             "사각형", new String[]{"든든한 바위상", "단단한 턱선처럼 한번 정한 일은 끝까지 해내는 기운이래요."},
             "다이아몬드형", new String[]{"무대에 서는 보석상", "또렷한 선처럼 존재감이 있어서, 사람들 앞에 설 때 운이 트인대요."});
 
+    // 닮은 연예인의 얼굴상 → 풀이. 연예인별 얼굴상은 AI 레포의 face/celeb_types.json에서 정함
+    private static final Map<String, String> FACE_TYPES = Map.of(
+            "강아지상", "순하고 다정한 눈매라 처음 만나도 편하게 다가오게 하는 얼굴이래요.",
+            "고양이상", "또렷하고 시크한 눈매라 한번 보면 기억에 남는 얼굴이래요.",
+            "여우상", "날렵한 선이 매력이라 분위기를 바꿀 줄 아는 얼굴이래요.",
+            "토끼상", "동그란 눈과 앞니 미소처럼 생기 있고 귀여운 얼굴이래요.",
+            "곰상", "푸근하고 듬직해서 곁에 있으면 든든한 얼굴이래요.",
+            "사슴상", "맑고 깊은 눈이라 차분하고 우아한 분위기의 얼굴이래요.",
+            "공룡상", "시원시원한 이목구비라 존재감이 큰 얼굴이래요.");
+
     private final AiEngineClient aiEngineClient;
 
     public FortuneResponse read(FaceRequest request) {
@@ -37,7 +51,28 @@ public class FortuneService {
 
         String shape = face.faceShape().shape();
         String[] text = SHAPES.getOrDefault(shape, SHAPES.get("달걀형"));
-        return new FortuneResponse(shape, text[0], text[1], readings(face.features()), NOTICE);
+        return new FortuneResponse(shape, text[0], text[1], readings(face.features()),
+                lookalike(request), NOTICE);
+    }
+
+    // 닮은 연예인. AI 서버에 모델이나 연예인 표가 없으면 관상만 보여줌
+    private FortuneResponse.Lookalike lookalike(FaceRequest request) {
+        AiLookalike result;
+        try {
+            result = aiEngineClient.lookalike(request.image(), request.landmarks());
+        } catch (AiEngineException e) {
+            log.info("닮은 연예인 건너뜀: {}", e.getMessage());
+            return null;
+        }
+        if (result == null || result.matches() == null || result.matches().isEmpty()) {
+            return null;
+        }
+        String type = result.faceType();
+        String text = type == null ? null : FACE_TYPES.getOrDefault(type, "닮은 연예인과 같은 " + type + "이래요.");
+        List<FortuneResponse.Celeb> celebs = result.matches().stream()
+                .map(m -> new FortuneResponse.Celeb(m.name(), m.type(), m.score()))
+                .toList();
+        return new FortuneResponse.Lookalike(type, text, celebs);
     }
 
     // 기준값은 재미로 나누려고 임의로 정한 값

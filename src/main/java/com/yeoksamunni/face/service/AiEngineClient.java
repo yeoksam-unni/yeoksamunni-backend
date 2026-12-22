@@ -62,6 +62,11 @@ public class AiEngineClient {
         return post("/face-shape", Map.of("image", image, "landmarks", landmarks), AiFaceShape.class);
     }
 
+    // 닮은 연예인 (ArcFace). /face-shape와 같은 값을 보냄
+    public AiLookalike lookalike(String image, List<List<Double>> landmarks) {
+        return post("/lookalike", Map.of("image", image, "landmarks", landmarks), AiLookalike.class);
+    }
+
     // 원본 사진이 외부 AI(Claude)로 전송되므로 동의를 받은 뒤에만 호출
     public AiMood nowMood(String image) {
         return post("/mood/now", Map.of("image", image), AiMood.class);

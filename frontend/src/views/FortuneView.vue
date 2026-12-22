@@ -65,6 +65,17 @@ async function read() {
         <dl class="facts">
           <template v-for="r in result.readings" :key="r.part"><dt>{{ r.part }}</dt><dd>{{ r.text }}</dd></template>
         </dl>
+        <section v-if="result.lookalike" class="lookalike">
+          <p class="accent small">닮은 연예인</p>
+          <h2>{{ result.lookalike.celebs[0].name }} 닮은 {{ result.lookalike.faceType ?? '얼굴' }}</h2>
+          <p v-if="result.lookalike.typeText">{{ result.lookalike.typeText }}</p>
+          <ol class="celebs">
+            <li v-for="c in result.lookalike.celebs" :key="c.name">
+              <span>{{ c.name }}<small v-if="c.type" class="sub"> · {{ c.type }}</small></span>
+              <span class="score">{{ c.score }}%</span>
+            </li>
+          </ol>
+        </section>
         <p class="notice sub">{{ result.notice }}</p>
       </section>
       <p v-if="!result" class="sub small">재미로 보는 기능이에요. 사진은 얼굴형을 볼 때만 쓰고 저장하지 않아요.</p>

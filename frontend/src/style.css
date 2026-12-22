@@ -305,3 +305,7 @@ a.card { display: block; }
 .fortune .crop { display: grid; place-items: center; margin: 0; aspect-ratio: 1; background: var(--border); }
 .fortune .crop canvas { height: 130%; }
 .fortune .crop .whole { height: 100%; transform: translate(-50%, -50%); }
+.lookalike { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+.lookalike .celebs { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; }
+.lookalike .celebs li { display: flex; justify-content: space-between; }
+.lookalike .score { font-variant-numeric: tabular-nums; color: var(--text-sub); }

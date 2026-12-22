@@ -12,6 +12,7 @@ $AI = Join-Path $ROOT 'yeoksamunni-AI'
 $WEB = Join-Path $BE 'frontend'
 $AI_REPO = 'https://github.com/yeoksam-unni/yeoksamunni-AI.git'
 $MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task'
+$ARCFACE_URL = 'https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip'   # 연구·비상업용 라이선스
 
 function Stop-Here($msg) { Write-Host ""; Write-Host "멈춤: $msg" -ForegroundColor Red; exit 1 }
 function Test-Port($p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
@@ -97,6 +98,21 @@ if (-not (Test-Path $model) -or (Get-Item $model).Length -eq 0) {
   catch { Stop-Here '모델을 받지 못했어요.' }
 }
 
+# 4-1. 닮은 연예인 모델 (ArcFace, 170MB라 git에 없음). 못 받아도 관상은 그대로 돼요
+$arcface = Join-Path $AI 'arcface_r50.onnx'
+if (-not (Test-Path $arcface)) {
+  Write-Host '닮은 연예인 모델을 받아요 (약 280MB, 처음 한 번만)'
+  $zip = Join-Path $env:TEMP 'buffalo_l.zip'
+  try {
+    Invoke-WebRequest -UseBasicParsing $ARCFACE_URL -OutFile $zip
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead($zip)
+    try { [IO.Compression.ZipFileExtensions]::ExtractToFile(($archive.Entries | Where-Object Name -eq 'w600k_r50.onnx'), $arcface, $true) }
+    finally { $archive.Dispose() }
+  } catch { Write-Host '닮은 연예인 모델을 받지 못했어요. 관상은 되고, 닮은 연예인만 빠져요.' }
+  Remove-Item $zip -ErrorAction SilentlyContinue
+}
+
 # 5. GMS 키 (.env는 git에 올라가지 않음)
 $envFile = Join-Path $AI '.env'
 if (-not ((Test-Path $envFile) -and (Select-String -Quiet -Pattern '^GMS_KEY=.' $envFile))) {
@@ -123,11 +139,19 @@ if (($refFiles | Where-Object { Test-Path $_ }).Count -eq 3) {
   Copy-Item -Force $refFiles[1] (Join-Path $masks 'SegmentationClass')
   $env:ENGINE_REFERENCE = "$REF.jpeg"
   $env:ENGINE_ANNOTATIONS = 'reference_masks'
+} elseif (Test-Path (Join-Path $AI 'reference_masks\labelmap.txt')) {
+  Write-Host 'reference_masks 폴더의 부위 기준 파일을 써요'   # AI 서버가 이 폴더를 알아서 찾음
 } else { Write-Host "부위 기준 파일($REF.jpeg, $REF.png, labelmap.txt)이 없어서 얼굴 점으로 부위를 나눠요" }
 
 # 6. 켜기 (서버마다 창이 하나씩 열려요)
 if (Test-Port 8000) { Write-Host 'AI 서버: 이미 켜져 있어요' }
-else { $env:ENGINE_KEY = 'local-dev-key'; Start-Process -WorkingDirectory $AI $VPY '-m uvicorn engine_server:app --port 8000' }
+else {
+  $env:ENGINE_KEY = 'local-dev-key'
+  # MediaPipe는 한글이 들어간 절대 경로(바탕 화면 등)의 모델을 못 열어서, AI 폴더 기준 상대 경로로 넘김
+  $env:ENGINE_MODEL = 'face_landmarker.task'
+  if (Test-Path (Join-Path $AI 'selfie_multiclass.tflite')) { $env:ENGINE_SKIN_MODEL = 'selfie_multiclass.tflite' }
+  Start-Process -WorkingDirectory $AI $VPY '-X utf8 -m uvicorn engine_server:app --port 8000'
+}
 
 if (Test-Port 8080) { Write-Host 'Spring: 이미 켜져 있어요' }
 else {
@@ -148,7 +172,9 @@ else {
 }
 
 Write-Host '켜지는 중...'
-if (Wait-For { Test-Url 'http://localhost:8000/health' } 90) { Write-Host 'AI 서버 켜짐 (8000)' } else { Write-Host 'AI 서버가 안 켜졌어요. AI 서버 창을 확인하세요' }
-if (Wait-For { Test-Url 'http://localhost:8080/api/health' } 300) { Write-Host 'Spring 켜짐 (8080)' } else { Write-Host 'Spring이 안 켜졌어요. Spring 창을 확인하세요' }
+# AI 서버는 127.0.0.1에만 열려서 localhost(::1 먼저 시도)로 물으면 2초 안에 답을 못 받을 수 있음
+if (Wait-For { Test-Url 'http://127.0.0.1:8000/health' } 90) { Write-Host 'AI 서버 켜짐 (8000)' } else { Write-Host 'AI 서버가 안 켜졌어요. AI 서버 창을 확인하세요' }
+# 처음 실행은 라이브러리를 받느라 5분 넘게 걸릴 수 있음. 켜지기 전에 로그인하면 화면 창에 ECONNREFUSED가 떠요
+if (Wait-For { Test-Url 'http://127.0.0.1:8080/api/health' } 600) { Write-Host 'Spring 켜짐 (8080)' } else { Write-Host 'Spring이 아직 안 켜졌어요. Spring 창에 Started ... 가 뜰 때까지 기다렸다가 로그인하세요' }
 if (Wait-For { Test-Port 5173 } 30) { Write-Host '화면 켜짐 (5173)'; Start-Process 'http://localhost:5173' }
 Write-Host '끄려면 열린 서버 창들을 닫으세요. MySQL은 docker compose down 으로 꺼요.'
