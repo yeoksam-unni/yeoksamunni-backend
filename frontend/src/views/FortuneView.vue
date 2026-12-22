@@ -2,6 +2,7 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { readFortune } from '../api'
 import FaceCanvas from '../components/FaceCanvas.vue'
+import LoadingFace from '../components/LoadingFace.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import TabBar from '../components/TabBar.vue'
 import { face as designFace, image as designImage } from '../design'
@@ -55,7 +56,8 @@ async function read() {
       </div>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
 
-      <button v-if="!result" class="btn primary" :disabled="!photo || busy" @click="read">{{ busy ? '얼굴을 보는 중' : '관상 보기' }}</button>
+      <LoadingFace v-if="busy" label="얼굴을 보고 있어요" />
+      <button v-if="!result" class="btn primary" :disabled="!photo || busy" @click="read">관상 보기</button>
       <section v-else aria-live="polite">
         <p class="accent small">{{ result.faceShape }}</p>
         <h1>{{ result.title }}</h1>

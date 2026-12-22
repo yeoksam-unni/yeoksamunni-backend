@@ -4,6 +4,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createReport } from '../api'
 import FaceCanvas from '../components/FaceCanvas.vue'
+import LoadingFace from '../components/LoadingFace.vue'
 import StepNav from '../components/StepNav.vue'
 import { areas, changed, edited, editList, face, filterName, image, loadRegions, reportId } from '../design'
 
@@ -87,7 +88,8 @@ async function create() {
       </div>
       <div class="dock">
         <p v-if="error" class="error" role="alert">{{ error }}</p>
-        <button class="btn primary" :disabled="saving">{{ saving ? 'AI가 리포트를 쓰고 있어요' : '리포트 만들기' }}</button>
+        <LoadingFace v-if="saving" label="AI가 리포트를 쓰고 있어요" />
+        <button class="btn primary" :disabled="saving">리포트 만들기</button>
       </div>
     </form>
   </main>

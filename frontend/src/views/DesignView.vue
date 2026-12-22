@@ -1,11 +1,12 @@
 <script setup>
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import FaceCanvas from '../components/FaceCanvas.vue'
+import LoadingFace from '../components/LoadingFace.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import StepNav from '../components/StepNav.vue'
 import {
   changed, edited, face, future, image, loadImage, loadRegions, matchChugumi, past, record, redo, regions,
-  renderError, resetAll, setFace, setImage, setStrength, strengths, undo,
+  renderError, rendering, resetAll, setFace, setImage, setStrength, strengths, undo,
 } from '../design'
 import { areaPath } from '../face/areas'
 import { detectFace } from '../face/detect'
@@ -22,6 +23,12 @@ const chugumiInput = ref(null)
 
 const region = computed(() => regions.value.find((r) => r.code === regionCode.value))
 const filter = computed(() => region.value?.filters.find((f) => f.code === filterCode.value))
+// AI를 기다리는 동안 보여줄 문구. 기다리는 게 없으면 ''
+const waiting = computed(() => {
+  if (status.value === 'busy') return 'AI가 얼굴을 부위별로 나누고 있어요'
+  if (status.value === 'match') return '추구미에 맞추고 있어요'
+  return rendering.value ? '보정하고 있어요' : ''
+})
 const strength = computed(() => strengths.value[filterCode.value] ?? 0)
 
 // 얼굴 위에서 누를 수 있는 부위. 고른 부위만 마스크로 보임. '얼굴 전체'는 아래 버튼으로만 고르고, 고른 부위는 맨 위에 그림
@@ -153,11 +160,13 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
           </g>
         </svg>
       </div>
-      <div v-if="status" class="scan" />
       <span v-if="!side" class="badge">{{ changed && !original ? '편집본' : '원본' }}</span>
       <PhotoPicker v-if="!side" @photo="onPhoto" @error="error = $event" />
-      <p v-if="error || renderError" class="alert" role="alert">{{ error || renderError }}</p>
-      <p v-else-if="message" class="alert info" role="status">{{ message }}</p>
+      <div class="stage-foot">
+        <LoadingFace v-if="waiting" :label="waiting" />
+        <p v-if="error || renderError" class="alert" role="alert">{{ error || renderError }}</p>
+        <p v-else-if="message" class="alert info" role="status">{{ message }}</p>
+      </div>
     </div>
 
     <div class="compare">
@@ -170,11 +179,11 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
 
     <!-- 부위를 나누기 전 -->
     <section v-if="!face" class="panel split">
-      <p role="status">{{ status === 'busy' ? 'AI가 얼굴을 부위별로 나누고 있어요' : 'AI가 얼굴을 부위별로 나눠드려요' }}</p>
+      <p>AI가 얼굴을 부위별로 나눠드려요</p>
       <button class="text chugumi" :disabled="!!status" @click="chugumiInput.click()">
         <img v-if="chugumi" :src="chugumi.src" alt="" />{{ chugumi ? '추구미 사진 바꾸기' : '+ 추구미 사진 올리기 (선택)' }}
       </button>
-      <button class="btn pink" :disabled="!image || status === 'busy'" @click="split">{{ status === 'busy' ? '나누는 중' : '눌러서 부위 나누기' }}</button>
+      <button class="btn pink" :disabled="!image || status === 'busy'" @click="split">눌러서 부위 나누기</button>
       <p class="hint">사진은 AI 분석에만 쓰고 저장하지 않아요</p>
     </section>
 

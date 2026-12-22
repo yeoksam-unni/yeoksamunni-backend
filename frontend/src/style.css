@@ -52,6 +52,39 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .btn:active:not(:disabled) { filter: brightness(.92); }
 .primary { background: var(--primary); color: #fff; }
 
+/* 로딩: ㅇㅅㅇㄴ (LoadingFace, SplashFace) */
+.loading-face { display: grid; justify-items: center; gap: 6px; font-size: 13px; line-height: 18px; text-align: center; }
+.loading-face svg { width: 104px; }
+.letters { fill: none; stroke: #C2255C; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+@media (prefers-reduced-motion: no-preference) {
+  .hop { transform-box: fill-box; animation: hop 1.2s ease-in-out infinite; }
+  .hop:nth-child(2) { animation-delay: .15s; }
+  .hop:nth-child(3) { animation-delay: .3s; }
+  .hop:nth-child(4) { animation-delay: .45s; }
+  .splash .hop { animation-iteration-count: 1; }
+  @keyframes hop { 0%, 40%, 100% { transform: translateY(0); } 20% { transform: translateY(-12px); } }
+}
+
+/* 첫 접속 인트로. .formed가 붙으면 글자가 얼굴로 모임 */
+.splash { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--bg); cursor: pointer; transition: opacity .3s; }
+.splash.out { opacity: 0; }
+.splash svg { width: 140px; }
+.splash rect { fill: #FCE8EF; stroke: none; }
+.part, .blush { transition: .7s ease-out; transition-property: transform, opacity, fill-opacity, stroke-width; }
+circle.part { fill: #C2255C; fill-opacity: 0; }
+.eye-left { transform: translate(27px, 70px) scale(.6); }
+.nose { transform: translate(56px, 70px) scale(.6); }
+.eye-right { transform: translate(85px, 70px) scale(.6); }
+.jaw { transform: translate(96.2px, 54.3px) scale(.23, .218); stroke-width: 18.75; }
+.blush { fill: #F5B3C8; stroke: none; opacity: 0; }
+/* 눈: 선까지 합친 반지름 18.5 → 5.5 / 코·입: 폭 32 → 14, 선 굵기는 줄어든 뒤에 5 / 턱선: 원래 크기 */
+.formed .eye-left { transform: translate(64px, 62px) scale(.2973); }
+.formed .eye-right { transform: translate(98px, 62px) scale(.2973); }
+.formed circle.part { fill-opacity: 1; }
+.formed .nose { transform: translate(81px, 79px) scale(.4375); stroke-width: 11.43; }
+.formed .jaw { transform: translate(0, 0) scale(1); stroke-width: 7; }
+.formed .blush { opacity: 1; }
+
 /* 로그인, 회원가입 */
 .auth .scroll { display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px; }
 .auth .scroll::before, .auth .scroll::after { content: ''; margin: auto; }
@@ -104,7 +137,6 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 /* 부위는 평소에 안 보이고(눌리기만 함), 고른 부위에만 마스크를 씌움 */
 .area path { fill: transparent; }
 .area.on path { fill: rgb(255 143 177 / .45); }
-.scan { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 46%, rgb(255 143 177 / .55) 50%, transparent 50.4%) 0 0 / 100% 200%; }
 .badge { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 99px; background: rgb(15 18 19 / .8); font-size: 13px; line-height: 18px; font-weight: 600; pointer-events: none; }
 .picker { position: absolute; right: 12px; top: 6px; display: flex; gap: 6px; }
 .picker > button { min-height: 44px; padding: 0 14px; border-radius: 99px; background: rgb(15 18 19 / .8); color: #fff; font-size: 14px; font-weight: 600; }
@@ -112,7 +144,11 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .sides > div { position: relative; overflow: hidden; }
 .sides canvas { position: absolute; left: 50%; top: 50%; height: 100%; min-width: 190%; aspect-ratio: 1; transform: translate(-51%, -50%); }
 .alert.info { color: var(--text); }
-.alert { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 16px; border-radius: 12px; background: #fff; color: var(--danger); font-size: 14px; line-height: 20px; font-weight: 600; }
+.stage-foot { position: absolute; left: 12px; right: 12px; bottom: 12px; display: grid; gap: 8px; pointer-events: none; }
+/* 어두운 사진 위에서도 글자가 보이게 흰 바탕을 깖. 슬라이더를 움직일 때 깜빡이지 않게 조금 늦게 나타남 */
+.stage-foot .loading-face { justify-self: center; padding: 10px 20px; border-radius: 16px; background: #fff; color: var(--text); animation: appear .15s .2s both; }
+@keyframes appear { from { opacity: 0; } }
+.alert { padding: 12px 16px; border-radius: 12px; background: #fff; color: var(--danger); font-size: 14px; line-height: 20px; font-weight: 600; }
 .compare { flex: none; display: flex; justify-content: space-between; padding: 2px 6px; }
 .compare .text { padding: 0 8px; font-size: 13px; white-space: nowrap; }
 /* 높이 고정: 필터가 두 줄인 부위(볼, 턱)를 골라도 사진 크기가 바뀌지 않게 */
@@ -139,10 +175,6 @@ input[type=range]::-moz-range-track { height: 2px; background: linear-gradient(9
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -10px; border-radius: 50%; background: #fff; }
 input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; }
 @media (hover: hover) { .chips { flex-wrap: wrap; gap: 2px; } .chip { padding: 0 6px; } } /* PC는 옆으로 밀기 어려워서 한 화면에 다 보이게 */
-@media (prefers-reduced-motion: no-preference) {
-  .scan { animation: scan 1.4s ease-in-out infinite alternate; }
-  @keyframes scan { from { background-position: 0 100%; } to { background-position: 0 0; } }
-}
 
 /* 추천·리포트 */
 .result { padding-top: 24px; }
