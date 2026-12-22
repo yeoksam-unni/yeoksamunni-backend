@@ -14,7 +14,8 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 [ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
 
 stop() { echo; echo "멈춤: $1"; read -r -p "Enter를 누르면 닫아요 "; exit 1; }
-used() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
+# 포트에 직접 접속해 봄 (lsof는 다른 사용자로 도는 MySQL을 못 봐서 쓰지 않음)
+used() { nc -z -G 1 127.0.0.1 "$1" >/dev/null 2>&1 || (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 wait_for() { for _ in $(seq "$2"); do eval "$1" && return 0; sleep 1; done; return 1; }
 
 # 0. 필요한 프로그램: 없으면 물어보고 Homebrew로 설치
@@ -93,6 +94,15 @@ if ! grep -q '^GMS_KEY=.' .env 2>/dev/null; then
     (umask 077; printf 'GMS_KEY=%s\nGMS_MODEL=claude-opus-5-5\nRAG_GMS_ENABLED=1\n' "$KEY" > .env); echo "저장했어요"
   fi
   unset KEY
+fi
+
+# 부위 나누기 기준 파일 (사진이라 git에 없음, 메신저로 받아 AI 폴더에 넣기). 없으면 얼굴 점으로 부위를 그림
+REF="IMG_3096"
+if [ -s "$REF.jpeg" ] && [ -s "$REF.png" ] && [ -s labelmap.txt ]; then
+  # AI 코드가 읽는 CVAT 폴더 모양으로 맞춤 (reference_masks는 git에서 제외됨)
+  mkdir -p reference_masks/SegmentationClass && cp labelmap.txt reference_masks/ && cp "$REF.png" reference_masks/SegmentationClass/ \
+    && export ENGINE_REFERENCE="$REF.jpeg" ENGINE_ANNOTATIONS="reference_masks"
+else echo "부위 기준 파일($REF.jpeg, $REF.png, labelmap.txt)이 없어서 얼굴 점으로 부위를 나눠요"
 fi
 
 # 6. 켜기

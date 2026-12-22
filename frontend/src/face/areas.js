@@ -1,4 +1,5 @@
 // 얼굴 점 468개 → 부위 구역. key는 백엔드 region.code와 같아야 함
+// AI가 부위(regions)를 보내면 그것을 쓰고, 여기 값은 없는 부위(얼굴 전체 등)에만 씀
 // 숫자는 MediaPipe 점 번호. 좌우로 나뉜 부위는 배열이 2개
 const AREAS = {
   forehead: [[103, 67, 109, 10, 338, 297, 332, 293, 334, 296, 336, 9, 107, 66, 105, 63]],
@@ -34,12 +35,32 @@ function fitCrop(marks, img) {
   return { ...crop, x: 0.5 - (top[0] + bottom[0]) / 2, y: 0.4705 - (top[1] + bottom[1]) / 2 }
 }
 
-export function buildFace(marks, img) {
+// AI가 나눈 이마도 머리선 아래에서 끝나면 윗부분을 올림 (아래 눈썹 쪽은 그대로)
+function liftForehead(area, top, tall) {
+  const ys = area.map((p) => p[1])
+  const min = Math.min(...ys)
+  if (min < top - tall * 0.03) return area // 머리선까지 찾은 것이면 그대로 씀
+  const mid = (min + Math.max(...ys)) / 2
+  return area.map(([x, y]) => {
+    const t = Math.max(0, (mid - y) / (mid - min))
+    return [x, y - tall * 0.11 * t * t * (3 - 2 * t)] // 꺾이지 않게 서서히 올림
+  })
+}
+
+// aiAreas: AI가 나눈 부위 (readRegions 결과). 없으면 얼굴 점으로 그림
+export function buildFace(marks, img, aiAreas = {}) {
   const crop = fitCrop(marks, img)
   const points = marks.map((p) => place(p, img, crop))
   const tall = points[152][1] - points[10][1]
   const areas = {}
   for (const [code, list] of Object.entries(AREAS)) {
+    if (aiAreas[code]) {
+      areas[code] = aiAreas[code].map((area) => {
+        const placed = area.map((p) => place(p, img, crop))
+        return code === 'forehead' ? liftForehead(placed, points[10][1], tall) : placed
+      })
+      continue
+    }
     areas[code] = list.map((numbers) => numbers.map((n) => {
       const lift = code === 'forehead' || code === 'face' ? tall * 0.11 * (LIFT[n] ?? 0) : 0
       return [points[n][0], points[n][1] - lift]

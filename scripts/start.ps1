@@ -112,6 +112,19 @@ if (-not ((Test-Path $envFile) -and (Select-String -Quiet -Pattern '^GMS_KEY=.' 
   Remove-Variable key
 }
 
+# 부위 나누기 기준 파일 (사진이라 git에 없음, 메신저로 받아 AI 폴더에 넣기). 없으면 얼굴 점으로 부위를 그림
+$REF = 'IMG_3096'
+$refFiles = "$REF.jpeg", "$REF.png", 'labelmap.txt' | ForEach-Object { Join-Path $AI $_ }
+if (($refFiles | Where-Object { Test-Path $_ }).Count -eq 3) {
+  # AI 코드가 읽는 CVAT 폴더 모양으로 맞춤 (reference_masks는 git에서 제외됨)
+  $masks = Join-Path $AI 'reference_masks'
+  New-Item -ItemType Directory -Force (Join-Path $masks 'SegmentationClass') | Out-Null
+  Copy-Item -Force $refFiles[2] $masks
+  Copy-Item -Force $refFiles[1] (Join-Path $masks 'SegmentationClass')
+  $env:ENGINE_REFERENCE = "$REF.jpeg"
+  $env:ENGINE_ANNOTATIONS = 'reference_masks'
+} else { Write-Host "부위 기준 파일($REF.jpeg, $REF.png, labelmap.txt)이 없어서 얼굴 점으로 부위를 나눠요" }
+
 # 6. 켜기 (서버마다 창이 하나씩 열려요)
 if (Test-Port 8000) { Write-Host 'AI 서버: 이미 켜져 있어요' }
 else { $env:ENGINE_KEY = 'local-dev-key'; Start-Process -WorkingDirectory $AI $VPY '-m uvicorn engine_server:app --port 8000' }

@@ -101,11 +101,9 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .face { position: absolute; left: 50%; top: 50%; height: 152%; min-width: 132%; aspect-ratio: 1; transform: translate(-51%, -45%); }
 .face canvas, .face svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .area { cursor: pointer; }
-.area path { fill: transparent; vector-effect: non-scaling-stroke; }
-.area .edge { stroke: rgb(15 18 19 / .55); stroke-width: 2.5; }
-.area .line { stroke: rgb(255 255 255 / .9); stroke-width: 1; }
-.area.on .edge { stroke: #0F1213; stroke-width: 5; }
-.area.on .line { stroke: #fff; stroke-width: 2.5; }
+/* 부위는 평소에 안 보이고(눌리기만 함), 고른 부위에만 마스크를 씌움 */
+.area path { fill: transparent; }
+.area.on path { fill: rgb(255 143 177 / .45); }
 .scan { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(transparent 46%, rgb(255 143 177 / .55) 50%, transparent 50.4%) 0 0 / 100% 200%; }
 .badge { position: absolute; left: 12px; top: 12px; padding: 4px 10px; border-radius: 99px; background: rgb(15 18 19 / .8); font-size: 13px; line-height: 18px; font-weight: 600; pointer-events: none; }
 .picker { position: absolute; right: 12px; top: 6px; display: flex; gap: 6px; }
@@ -117,7 +115,8 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .alert { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 12px 16px; border-radius: 12px; background: #fff; color: var(--danger); font-size: 14px; line-height: 20px; font-weight: 600; }
 .compare { flex: none; display: flex; justify-content: space-between; padding: 2px 6px; }
 .compare .text { padding: 0 8px; font-size: 13px; white-space: nowrap; }
-.panel { flex: none; min-height: 236px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--e-surface); }
+/* 높이 고정: 필터가 두 줄인 부위(볼, 턱)를 골라도 사진 크기가 바뀌지 않게 */
+.panel { flex: none; height: calc(244px + env(safe-area-inset-bottom)); overflow-y: auto; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--e-surface); }
 .split { display: grid; align-content: center; gap: 12px; text-align: center; }
 .chugumi { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--e-accent); }
 .chugumi img { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; }
@@ -248,6 +247,16 @@ a.card { display: block; }
 .days i { position: absolute; left: 50%; bottom: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: currentColor; }
 .sheet h2 { margin-bottom: 12px; }
 .sheet > .text { width: 100%; margin-top: 8px; }
+/* 회복 기간: 앞 60% 진하게, 나머지 연하게 (선택한 날은 원래 색 유지) */
+.days .down-strong:not(.on) { background: rgba(194, 37, 92, 0.22); }
+.days .down-light:not(.on) { background: rgba(194, 37, 92, 0.09); }
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: -16px 0 20px; font-size: 13px; }
+.downtime .legend { margin: 4px 0 0; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
+.legend i:not(:first-child) { margin-left: 8px; }
+.legend .strong { background: rgba(194, 37, 92, 0.22); }
+.legend .light { background: rgba(194, 37, 92, 0.09); }
+.downtime { margin-bottom: 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; font-size: 14px; line-height: 20px; }
 .tip { margin: -8px 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--primary-soft); font-size: 14px; line-height: 20px; }
 
 /* 수다방 */

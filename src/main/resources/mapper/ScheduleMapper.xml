@@ -3,7 +3,9 @@
 <mapper namespace="com.yeoksamunni.schedule.dao.ScheduleDao">
 
     <sql id="select">
-        SELECT s.id, s.member_id, s.procedure_id, s.title, s.scheduled_at, s.memo,
+        SELECT s.id, s.member_id, s.procedure_id, s.scheduled_at, s.memo,
+               s.title AS custom_title,
+               COALESCE(s.title, CONCAT(p.name, ' 상담')) AS title,
                p.name AS procedure_name, p.duration_text, p.downtime_text
         FROM schedule s
         LEFT JOIN procedure_info p ON p.id = s.procedure_id
@@ -24,13 +26,13 @@
 
     <insert id="insert" parameterType="com.yeoksamunni.schedule.dto.Schedule" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO schedule (member_id, procedure_id, title, scheduled_at, memo)
-        VALUES (#{memberId}, #{procedureId}, #{title}, #{scheduledAt}, #{memo})
+        VALUES (#{memberId}, #{procedureId}, #{customTitle}, #{scheduledAt}, #{memo})
     </insert>
 
     <update id="update" parameterType="com.yeoksamunni.schedule.dto.Schedule">
         UPDATE schedule
         SET procedure_id = #{procedureId},
-            title        = #{title},
+            title        = #{customTitle},
             scheduled_at = #{scheduledAt},
             memo         = #{memo}
         WHERE id = #{id} AND member_id = #{memberId}

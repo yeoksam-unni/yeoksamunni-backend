@@ -5,7 +5,7 @@ import PhotoPicker from '../components/PhotoPicker.vue'
 import StepNav from '../components/StepNav.vue'
 import {
   changed, edited, face, future, image, loadImage, loadRegions, matchChugumi, past, record, redo, regions,
-  renderError, rendering, resetAll, setFace, setImage, setStrength, strengths, undo,
+  renderError, resetAll, setFace, setImage, setStrength, strengths, undo,
 } from '../design'
 import { areaPath } from '../face/areas'
 import { detectFace } from '../face/detect'
@@ -24,7 +24,7 @@ const region = computed(() => regions.value.find((r) => r.code === regionCode.va
 const filter = computed(() => region.value?.filters.find((f) => f.code === filterCode.value))
 const strength = computed(() => strengths.value[filterCode.value] ?? 0)
 
-// 얼굴 위에 선으로 보여줄 부위. '얼굴 전체'는 아래 버튼으로만 고르고, 고른 부위는 맨 위에 그림
+// 얼굴 위에서 누를 수 있는 부위. 고른 부위만 마스크로 보임. '얼굴 전체'는 아래 버튼으로만 고르고, 고른 부위는 맨 위에 그림
 const shapes = computed(() => regions.value
   .filter((r) => r.code !== 'face' && face.value?.areas[r.code])
   .map((r) => ({ code: r.code, paths: face.value.areas[r.code].map(areaPath) }))
@@ -149,14 +149,11 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
         <FaceCanvas :image="original ? image : edited ?? image" :crop="face?.crop" :label="original ? '원본 얼굴' : '편집 중인 얼굴'" />
         <svg v-if="face && !original" viewBox="0 0 1000 1000" aria-hidden="true">
           <g v-for="shape in shapes" :key="shape.code" :class="['area', { on: shape.code === regionCode }]" :data-region="shape.code" @click.stop="chooseRegion(shape.code)">
-            <template v-for="path in shape.paths" :key="path">
-              <path class="edge" :d="path" />
-              <path class="line" :d="path" />
-            </template>
+            <path v-for="path in shape.paths" :key="path" :d="path" />
           </g>
         </svg>
       </div>
-      <div v-if="status || rendering" class="scan" />
+      <div v-if="status" class="scan" />
       <span v-if="!side" class="badge">{{ changed && !original ? '편집본' : '원본' }}</span>
       <PhotoPicker v-if="!side" @photo="onPhoto" @error="error = $event" />
       <p v-if="error || renderError" class="alert" role="alert">{{ error || renderError }}</p>

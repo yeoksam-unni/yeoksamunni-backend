@@ -1,0 +1,45 @@
+# 작업 인계 (2026-12-22 기준)
+
+Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 새 세션에서 "docs/HANDOFF.md 읽고 이어서 하자"로 시작.
+
+## 프로젝트
+- 역삼언니: 얼굴 사진 보정 → 시술 추천 → 상담 리포트(PDF) → 챗봇, 수다방·캘린더·관상
+- 2인 팀: 기림(백엔드·화면, 이 레포), 주미(AI, `yeoksam-unni/yeoksamunni-AI`, 공개 레포)
+- 두 레포를 같은 폴더에 나란히 둠: `역삼언니/yeoksamunni-backend`, `역삼언니/yeoksamunni-AI`
+- 스택: Java 25, Spring Boot 4.1.3, MyBatis, MySQL 8, 세션 로그인 / Vue 3 + vue-router(hash) + Vite 8 (`frontend/`) / AI는 FastAPI(8000)
+- 흐름: 화면(5173) → Spring(8080) `/api/**` → AI 서버(8000, `X-Engine-Key` 헤더). 화면은 AI를 직접 부르지 않음
+
+## 실행
+- 로컬: `scripts/start.command`(맥), `scripts\start.bat`(윈도우). JDK·Node·Python·git이 없으면 물어보고 설치, AI 레포·가상환경·모델·GMS 키(.env)까지 처리
+- MySQL: 켜진 것이 있으면 사용(ssafy/ssafy), 없으면 `docker-compose.yml`
+- Spring만: `./mvnw spring-boot:run` (윈도우 `mvnw.cmd`). `schema.sql`이 테이블·컬럼을 자동 생성/변경, `data.sql`이 매핑표를 매번 덮어씀
+- 배포: `deploy/` (MySQL + AI + Spring(화면 포함) + Caddy https). 순서는 `deploy/README.md`. 맥(ARM)에서 `docker compose up -d --build`로 4개 모두 정상 확인함
+
+## 키·비밀값 (git에 올리지 않음)
+- 로컬 GMS 키: `../yeoksamunni-AI/.env` (GMS_KEY, GMS_MODEL, RAG_GMS_ENABLED)
+- 배포 값: `deploy/.env` (`.env.example` 복사). 서버에서는 DB 비밀번호·ENGINE_KEY를 `openssl rand -hex 24`로
+- `application.yml`에는 로컬 기본값만 있음
+
+## 이번에 끝낸 것 (커밋 전 — 확인 후 커밋)
+1. **캘린더 일정 이름**: 직접 쓴 이름만 `schedule.title`(NULL 가능)에 저장, 비우면 조회할 때 `COALESCE(title, 시술 이름 + ' 상담')`. 응답에 `title`(표시용), `customTitle`(직접 쓴 것). 시술을 바꾸거나 시술 이름이 바뀌어도 따라감. 기존 DB는 `schema.sql`이 자동 변경
+2. **회복 기간 달력 표시**: `frontend/src/downtime.js`가 `downtime_text`를 해석(`2~7일`→7, `하루`→1, `며칠`→3, `효과는 ~뒤`는 제외, `거의 없음`→0=표시 안 함). 시술 날이 1일째, 앞 60%(반올림) 진하게, 나머지 연하게. 지난달 일정도 불러옴. 입력 중인 일정은 저장 전에 미리 표시. 33개 시술 문구로 해석 결과 확인함
+3. **start.command**: MySQL 감지를 `lsof` → 포트 접속(`nc`)으로 변경 (설치판 MySQL은 다른 사용자로 돌아서 lsof로 안 보였음)
+- 위 1~3은 컴파일·실행 확인 전. `./mvnw test`, 화면에서 일정 추가/수정으로 확인 필요
+
+## 남은 일
+- [ ] **portrait.jpg**: 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
+- [ ] **data.sql 근거**: 노션 "Data- 포토샵 매핑표 / 시술 정리 > DB 참고용"(주미) 그대로. 그 표의 "원문" 출처가 없음 → 주미님께 확인, 주석에 출처·조사 날짜, 화면에 "일반적인 범위, 병원·개인마다 다름" 안내
+- [x] **부위 영역**: AI 응답의 regions(부위 그림)·labels(labelmap.txt 색 표)를 `frontend/src/face/regions.js`가 읽어서 씀. 라벨 `mouth`→`lips`, `chin`→`jaw`. AI 폴더에 `IMG_3096.jpeg`, `IMG_3096.png`, `labelmap.txt`가 있으면 시작 스크립트가 켬 (`localhost:8000/health`의 `regions: true`). 없으면 예전처럼 `areas.js`(얼굴 점 묶음)로 그림
+- [ ] **배포에서 부위 영역**: 기준 사진이 이미지에 안 들어가서(`ai.Dockerfile.dockerignore`) 배포에서는 아직 얼굴 점 방식. 서버에 파일을 따로 올려 volume으로 연결할지 정하기
+- [ ] **이마·미간 비율(wrinkle_share)**: 손으로 칠하는 기능이 생기면 `/render`에 regions·labels를 보내고 `/report`로 전달. 지금은 부위 전체를 칠한 것으로 보내서, 연결하면 좁은 미간의 보톡스 점수가 항상 낮아짐
+- [ ] **GMS 실제 문구 확인**: 리포트 요약·챗봇이 기본 문장이 아닌지. 오라클(오사카) 서버에서 GMS 연결되는지
+- [ ] **오라클 배포**: 홈 리전 오사카(ap-osaka-1), Ampere A1(Always Free 표시 확인). 서버 생기면 `deploy/README.md` 순서대로. 포트는 콘솔 Security List + 서버 iptables 둘 다
+- [ ] **QR로 폰 사진 올리기**: PC가 5분짜리 일회용 코드 생성 → QR(`https://주소/#/upload/코드`) → 폰이 로그인 없이 업로드(메모리, 짧은 TTL) → PC가 폴링해서 가져가고 서버는 삭제. https 배포 후
+- [ ] **비밀번호 찾기**: spring-boot-starter-mail(Gmail 앱 비밀번호, 환경변수), `password_reset`(member_id, token_hash, expires_at 30분, used_at), `POST /api/members/password/forgot`(항상 같은 응답), `POST /api/members/password/reset`, 화면 2개
+- [ ] JWT는 시연 전에는 안 하기로(세션 유지). 바꿀 때는 `docs/AUTH.md`
+- [ ] 협업 규칙: main 보호 + feature 브랜치 + PR, AI 응답 형식 바뀌면 미리 공유
+
+## 주의
+- 얼굴 사진·마스크는 공개 AI 레포에 올리지 않기 (메신저로 주고받기)
+- 키·비밀번호는 파일·커밋·채팅에 넣지 않기
+- 윈도우 스크립트(`start.ps1`, `mvnw.cmd`)는 실제 윈도우에서 아직 안 돌려봄

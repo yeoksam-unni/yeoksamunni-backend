@@ -29,14 +29,14 @@ public class ScheduleService {
     }
 
     public Schedule create(Long memberId, ScheduleRequest request) {
-        checkProcedure(request.procedureId());
+        check(request);
         Schedule schedule = Schedule.of(null, memberId, request);
         scheduleDao.insert(schedule);
         return scheduleDao.selectByIdAndMember(schedule.getId(), memberId);
     }
 
     public Schedule update(Long memberId, Long id, ScheduleRequest request) {
-        checkProcedure(request.procedureId());
+        check(request);
         scheduleDao.update(Schedule.of(id, memberId, request));
         Schedule updated = scheduleDao.selectByIdAndMember(id, memberId);
         if (updated == null) {
@@ -51,7 +51,11 @@ public class ScheduleService {
         }
     }
 
-    private void checkProcedure(Long procedureId) {
+    private void check(ScheduleRequest request) {
+        Long procedureId = request.procedureId();
+        if (procedureId == null && (request.title() == null || request.title().isBlank())) {
+            throw new BadRequestException("일정 이름을 입력해주세요");
+        }
         if (procedureId != null && catalogDao.selectProcedure(procedureId) == null) {
             throw new BadRequestException("없는 시술입니다: " + procedureId);
         }

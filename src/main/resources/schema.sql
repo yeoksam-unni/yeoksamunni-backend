@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS schedule (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
     member_id    BIGINT       NOT NULL,
     procedure_id BIGINT       NULL,                     -- 목록에 없는 일정이면 NULL
-    title        VARCHAR(50)  NOT NULL,
+    title        VARCHAR(50)  NULL,                     -- 직접 쓴 이름. NULL이면 '시술 이름 + 상담'으로 보여줌
     scheduled_at DATETIME     NOT NULL,
     memo         VARCHAR(500) NULL,
     created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -192,6 +192,19 @@ CREATE TABLE IF NOT EXISTS schedule (
     CONSTRAINT fk_schedule_member    FOREIGN KEY (member_id)    REFERENCES member (id) ON DELETE CASCADE,
     CONSTRAINT fk_schedule_procedure FOREIGN KEY (procedure_id) REFERENCES procedure_info (id)
 );
+
+-- 예전 schedule 테이블: title을 비울 수 있게 바꾸고, 자동으로 채워졌던 이름은 비움 (시술 이름이 바뀌면 같이 바뀌도록)
+SET @ddl = IF((SELECT IS_NULLABLE FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'schedule' AND column_name = 'title') = 'NO',
+    'ALTER TABLE schedule MODIFY title VARCHAR(50) NULL',
+    'DO 0');
+PREPARE modify_title FROM @ddl;
+EXECUTE modify_title;
+DEALLOCATE PREPARE modify_title;
+
+UPDATE schedule s JOIN procedure_info p ON p.id = s.procedure_id
+SET s.title = NULL
+WHERE s.title = CONCAT(p.name, ' 상담');
 
 -- =========================================================
 -- 수다방 (시술 정보 공유 게시판)
