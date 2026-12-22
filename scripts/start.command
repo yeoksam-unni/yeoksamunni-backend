@@ -1,0 +1,104 @@
+#!/bin/bash
+# 역삼언니 전체 실행 (맥): MySQL(3306) → AI 서버(8000) → Spring(8080) → 화면(5173)
+# 처음 실행하면 AI 레포 받기, 파이썬 가상환경, 패키지, 얼굴 모델, GMS 키 저장까지 알아서 함
+# 끄기: 이 창에서 Ctrl+C (MySQL 컨테이너는 계속 켜져 있음: docker compose down 으로 끄기)
+cd "$(dirname "$0")/.." || exit 1
+BE="$(pwd)"
+ROOT="$(dirname "$BE")"
+AI="$ROOT/yeoksamunni-AI"
+WEB="$BE/frontend"
+LOG="$BE/target/spring.log"
+AI_REPO="https://github.com/yeoksam-unni/yeoksamunni-AI.git"
+MODEL_URL="https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task"
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+
+stop() { echo; echo "멈춤: $1"; read -r -p "Enter를 누르면 닫아요 "; exit 1; }
+used() { lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1; }
+wait_for() { for _ in $(seq "$2"); do eval "$1" && return 0; sleep 1; done; return 1; }
+
+# 0. 필요한 프로그램
+JH="$(/usr/libexec/java_home -v 25+ 2>/dev/null)" && export JAVA_HOME="$JH" && export PATH="$JAVA_HOME/bin:$PATH"
+JV="$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
+[ "${JV:-0}" -ge 25 ] 2>/dev/null || stop "JDK 25가 필요해요. https://adoptium.net 에서 Temurin 25를 설치하세요."
+command -v npm >/dev/null || stop "Node.js 22가 필요해요. https://nodejs.org"
+command -v git >/dev/null || stop "git이 필요해요. 터미널에서 xcode-select --install"
+
+# 1. MySQL: 이미 켜진 MySQL이 있으면 그걸 쓰고, 없으면 Docker로 켬
+# brew로 설치한 MySQL이 꺼져 있으면 먼저 켜 봄
+if ! used 3306 && command -v brew >/dev/null; then
+  SVC="$(brew services list 2>/dev/null | awk '/^mysql/ {print $1; exit}')"
+  [ -n "$SVC" ] && { echo "MySQL($SVC)을 켜요"; brew services start "$SVC" >/dev/null; wait_for "used 3306" 30; }
+fi
+if used 3306; then echo "MySQL: 켜져 있는 것을 써요 (ssafy/ssafy 계정이 있어야 해요)"
+else
+  command -v docker >/dev/null || stop "MySQL이 꺼져 있어요. 시스템 설정 맨 아래 MySQL에서 Start를 누르거나, Docker Desktop을 설치한 뒤 다시 실행하세요."
+  docker info >/dev/null 2>&1 || { open -a Docker 2>/dev/null; echo "Docker를 켜는 중이에요"; wait_for "docker info >/dev/null 2>&1" 90 || stop "Docker가 켜지지 않았어요."; }
+  docker compose up -d mysql || stop "MySQL 컨테이너를 켜지 못했어요."
+  echo "MySQL 준비 중"
+  wait_for '[ "$(docker inspect -f {{.State.Health.Status}} yeoksam-mysql 2>/dev/null)" = healthy ]' 120 || stop "MySQL이 준비되지 않았어요. docker compose logs mysql 로 확인하세요."
+fi
+
+# 2. AI 레포 (주미님 레포, 백엔드 레포 옆 폴더)
+[ -d "$AI/.git" ] || { echo "AI 레포를 받아요"; git clone -q "$AI_REPO" "$AI" || stop "AI 레포를 받지 못했어요."; }
+
+# 3. 파이썬 가상환경 (mediapipe는 3.9~3.12만 지원)
+cd "$AI" || stop "yeoksamunni-AI 폴더가 없어요."
+if [ ! -x .venv/bin/python ]; then
+  PY=""
+  for v in 3.12 3.11 3.10 3.9; do command -v "python$v" >/dev/null && { PY="python$v"; break; }; done
+  if [ -z "$PY" ]; then
+    command -v brew >/dev/null || stop "파이썬 3.12가 필요해요. https://www.python.org 에서 설치하세요."
+    echo "파이썬 3.12를 설치해요"; brew install python@3.12 || stop "파이썬 설치에 실패했어요."; PY="python3.12"
+  fi
+  "$PY" -m venv .venv || stop "가상환경을 만들지 못했어요."
+fi
+if ! cmp -s requirements-server.txt .venv/installed.txt; then
+  echo "AI 서버 패키지를 설치해요 (처음에는 몇 분 걸려요)"
+  .venv/bin/python -m pip install -q --upgrade pip
+  .venv/bin/python -m pip install -q -r requirements-server.txt || stop "패키지 설치에 실패했어요."
+  cp requirements-server.txt .venv/installed.txt
+fi
+
+# 4. 얼굴 인식 모델
+if [ ! -s face_landmarker.task ]; then
+  echo "얼굴 인식 모델을 받아요"
+  curl -fL --progress-bar -o face_landmarker.tmp "$MODEL_URL" && mv face_landmarker.tmp face_landmarker.task || stop "모델을 받지 못했어요."
+fi
+
+# 5. GMS 키 (.env는 git에 올라가지 않음)
+if ! grep -q '^GMS_KEY=.' .env 2>/dev/null; then
+  echo; echo "GMS 키를 붙여넣고 Enter (화면에는 안 보여요. 나중에 하려면 그냥 Enter)"
+  read -r -s KEY; echo
+  if [ -n "$KEY" ]; then
+    (umask 077; printf 'GMS_KEY=%s\nGMS_MODEL=claude-opus-5-5\nRAG_GMS_ENABLED=1\n' "$KEY" > .env); echo "저장했어요"
+  fi
+  unset KEY
+fi
+
+# 6. 켜기
+trap 'kill $(jobs -p) 2>/dev/null' EXIT
+if used 8000; then echo "AI 서버: 이미 켜져 있어요"
+else ENGINE_KEY=local-dev-key .venv/bin/python -m uvicorn engine_server:app --port 8000 & fi
+
+if used 8080; then echo "Spring: 이미 켜져 있어요"
+else
+  cd "$BE" && mkdir -p target
+  echo "Spring을 켜요 (처음에는 라이브러리를 받느라 몇 분 걸려요. 로그: target/spring.log)"
+  ./mvnw -q spring-boot:run > "$LOG" 2>&1 &
+fi
+
+if used 5173; then echo "화면: 이미 켜져 있어요"
+else
+  cd "$WEB" || stop "frontend 폴더가 없어요."
+  [ -d node_modules ] && cmp -s package-lock.json node_modules/.installed-lock 2>/dev/null || { npm install --no-fund --no-audit || stop "화면 설치에 실패했어요."; cp package-lock.json node_modules/.installed-lock 2>/dev/null; }
+  npm run dev &
+fi
+
+echo "켜지는 중..."
+wait_for "curl -fs http://localhost:8000/health >/dev/null" 90 && echo "AI 서버 켜짐 (8000)" || echo "AI 서버가 안 켜졌어요. 위 오류를 확인하세요"
+wait_for "curl -fs http://localhost:8080/api/health >/dev/null" 300 && echo "Spring 켜짐 (8080)" || { echo "Spring이 안 켜졌어요. 로그 끝부분:"; tail -n 30 "$LOG"; }
+used 5173 && echo "화면 켜짐 (5173)"
+open http://localhost:5173 2>/dev/null
+echo "이 창을 닫으면 AI 서버, Spring, 화면이 같이 꺼져요"
+wait

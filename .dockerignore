@@ -1,0 +1,9 @@
+.git
+.idea
+target
+frontend/node_modules
+frontend/dist
+deploy/.env
+**/.env
+**/.DS_Store
+*.log

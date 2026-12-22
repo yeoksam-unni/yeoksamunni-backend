@@ -1,0 +1,129 @@
+﻿# 역삼언니 전체 실행 (윈도우): MySQL(3306) → AI 서버(8000) → Spring(8080) → 화면(5173)
+# scripts\start.bat 을 더블클릭하면 실행돼요. 서버마다 창이 하나씩 열리고, 그 창을 닫으면 꺼져요.
+# 처음 실행하면 AI 레포 받기, 파이썬 가상환경, 패키지, 얼굴 모델, GMS 키 저장까지 알아서 해요.
+$ErrorActionPreference = 'Continue'
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'
+
+$BE = Split-Path -Parent $PSScriptRoot
+$ROOT = Split-Path -Parent $BE
+$AI = Join-Path $ROOT 'yeoksamunni-AI'
+$WEB = Join-Path $BE 'frontend'
+$AI_REPO = 'https://github.com/yeoksam-unni/yeoksamunni-AI.git'
+$MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task'
+
+function Stop-Here($msg) { Write-Host ""; Write-Host "멈춤: $msg" -ForegroundColor Red; exit 1 }
+function Test-Port($p) { [bool](Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) }
+function Test-Url($u) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 $u | Out-Null; $true } catch { $false } }
+function Wait-For([scriptblock]$check, $sec) { for ($i = 0; $i -lt $sec; $i++) { if (& $check) { return $true }; Start-Sleep 1 }; $false }
+function Has($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
+
+# 0. 필요한 프로그램
+if (-not (Has 'java')) { Stop-Here 'JDK 25가 필요해요. https://adoptium.net 에서 Temurin 25를 설치하세요.' }
+$jv = (cmd /c 'java -version 2>&1' | Select-Object -First 1) -replace '.*version "(\d+).*', '$1'
+if (-not ($jv -as [int]) -or [int]$jv -lt 25) { Stop-Here "JDK 25가 필요해요 (지금 $jv). https://adoptium.net" }
+if (-not (Has 'npm')) { Stop-Here 'Node.js 22가 필요해요. https://nodejs.org' }
+if (-not (Has 'git')) { Stop-Here 'git이 필요해요. https://git-scm.com' }
+
+# 1. MySQL: 켜진 MySQL이 있으면 그걸 쓰고, 없으면 Docker로 켬
+# 설치된 MySQL 서비스가 꺼져 있으면 먼저 켜 봄 (관리자 권한이 필요할 수 있어요)
+$svc = Get-Service -Name 'MySQL*' -ErrorAction SilentlyContinue | Where-Object Status -ne 'Running' | Select-Object -First 1
+if (-not (Test-Port 3306) -and $svc) {
+  Write-Host "MySQL($($svc.Name))을 켜요"
+  try { Start-Service $svc.Name -ErrorAction Stop; Wait-For { Test-Port 3306 } 30 | Out-Null }
+  catch { Write-Host '서비스를 켜지 못했어요. 작업 관리자 > 서비스에서 MySQL을 시작하거나, start.bat을 관리자 권한으로 실행하세요.' }
+}
+if (Test-Port 3306) { Write-Host 'MySQL: 켜져 있는 것을 써요 (ssafy/ssafy 계정이 있어야 해요)' }
+else {
+  if (-not (Has 'docker')) { Stop-Here 'MySQL이 꺼져 있어요. Docker Desktop을 설치하거나 MySQL을 켜고 다시 실행하세요.' }
+  docker info *> $null
+  if ($LASTEXITCODE -ne 0) {
+    $dd = Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe'
+    if (Test-Path $dd) { Start-Process $dd }
+    Write-Host 'Docker를 켜는 중이에요'
+    if (-not (Wait-For { docker info *> $null; $LASTEXITCODE -eq 0 } 120)) { Stop-Here 'Docker가 켜지지 않았어요.' }
+  }
+  Push-Location $BE; docker compose up -d mysql; $ok = $LASTEXITCODE -eq 0; Pop-Location
+  if (-not $ok) { Stop-Here 'MySQL 컨테이너를 켜지 못했어요.' }
+  Write-Host 'MySQL 준비 중'
+  if (-not (Wait-For { (docker inspect -f '{{.State.Health.Status}}' yeoksam-mysql 2>$null) -eq 'healthy' } 120)) { Stop-Here 'MySQL이 준비되지 않았어요. docker compose logs mysql 로 확인하세요.' }
+}
+
+# 2. AI 레포 (백엔드 레포 옆 폴더)
+if (-not (Test-Path (Join-Path $AI '.git'))) {
+  Write-Host 'AI 레포를 받아요'
+  git clone -q $AI_REPO $AI
+  if ($LASTEXITCODE -ne 0) { Stop-Here 'AI 레포를 받지 못했어요.' }
+}
+Set-Location $AI
+
+# 3. 파이썬 가상환경 (mediapipe는 3.9~3.12만 지원)
+$VPY = Join-Path $AI '.venv\Scripts\python.exe'
+if (-not (Test-Path $VPY)) {
+  $made = $false
+  if (Has 'py') {
+    foreach ($v in '3.12', '3.11', '3.10', '3.9') { py "-$v" -m venv .venv 2>$null; if ($LASTEXITCODE -eq 0) { $made = $true; break } }
+  }
+  if (-not $made) { Stop-Here '파이썬 3.12가 필요해요. https://www.python.org 에서 설치하세요 (설치할 때 py launcher 체크).' }
+}
+$req = Join-Path $AI 'requirements-server.txt'
+$mark = Join-Path $AI '.venv\installed.txt'
+if (-not (Test-Path $mark) -or (Get-FileHash $req).Hash -ne (Get-FileHash $mark).Hash) {
+  Write-Host 'AI 서버 패키지를 설치해요 (처음에는 몇 분 걸려요)'
+  & $VPY -m pip install -q --upgrade pip
+  & $VPY -m pip install -q -r $req
+  if ($LASTEXITCODE -ne 0) { Stop-Here '패키지 설치에 실패했어요.' }
+  Copy-Item $req $mark
+}
+
+# 4. 얼굴 인식 모델
+$model = Join-Path $AI 'face_landmarker.task'
+if (-not (Test-Path $model) -or (Get-Item $model).Length -eq 0) {
+  Write-Host '얼굴 인식 모델을 받아요'
+  try { Invoke-WebRequest -UseBasicParsing $MODEL_URL -OutFile "$model.tmp"; Move-Item -Force "$model.tmp" $model }
+  catch { Stop-Here '모델을 받지 못했어요.' }
+}
+
+# 5. GMS 키 (.env는 git에 올라가지 않음)
+$envFile = Join-Path $AI '.env'
+if (-not ((Test-Path $envFile) -and (Select-String -Quiet -Pattern '^GMS_KEY=.' $envFile))) {
+  Write-Host ''
+  $sec = Read-Host 'GMS 키를 붙여넣고 Enter (화면에 안 보여요. 나중에 하려면 그냥 Enter)' -AsSecureString
+  $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+  $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+  if ($key) {
+    [IO.File]::WriteAllText($envFile, "GMS_KEY=$key`nGMS_MODEL=claude-opus-5-5`nRAG_GMS_ENABLED=1`n", (New-Object Text.UTF8Encoding $false))
+    Write-Host '저장했어요'
+  }
+  Remove-Variable key
+}
+
+# 6. 켜기 (서버마다 창이 하나씩 열려요)
+if (Test-Port 8000) { Write-Host 'AI 서버: 이미 켜져 있어요' }
+else { $env:ENGINE_KEY = 'local-dev-key'; Start-Process -WorkingDirectory $AI $VPY '-m uvicorn engine_server:app --port 8000' }
+
+if (Test-Port 8080) { Write-Host 'Spring: 이미 켜져 있어요' }
+else {
+  Write-Host 'Spring을 켜요 (처음에는 라이브러리를 받느라 몇 분 걸려요)'
+  Start-Process -WorkingDirectory $BE cmd '/k mvnw.cmd spring-boot:run'
+}
+
+if (Test-Port 5173) { Write-Host '화면: 이미 켜져 있어요' }
+else {
+  Set-Location $WEB
+  $lock = Join-Path $WEB 'package-lock.json'; $lockMark = Join-Path $WEB 'node_modules\.installed-lock'
+  if (-not (Test-Path $lockMark) -or (Get-FileHash $lock).Hash -ne (Get-FileHash $lockMark).Hash) {
+    npm install --no-fund --no-audit
+    if ($LASTEXITCODE -ne 0) { Stop-Here '화면 설치에 실패했어요.' }
+    Copy-Item $lock $lockMark
+  }
+  Start-Process -WorkingDirectory $WEB cmd '/k npm run dev'
+}
+
+Write-Host '켜지는 중...'
+if (Wait-For { Test-Url 'http://localhost:8000/health' } 90) { Write-Host 'AI 서버 켜짐 (8000)' } else { Write-Host 'AI 서버가 안 켜졌어요. AI 서버 창을 확인하세요' }
+if (Wait-For { Test-Url 'http://localhost:8080/api/health' } 300) { Write-Host 'Spring 켜짐 (8080)' } else { Write-Host 'Spring이 안 켜졌어요. Spring 창을 확인하세요' }
+if (Wait-For { Test-Port 5173 } 30) { Write-Host '화면 켜짐 (5173)'; Start-Process 'http://localhost:5173' }
+Write-Host '끄려면 열린 서버 창들을 닫으세요. MySQL은 docker compose down 으로 꺼요.'

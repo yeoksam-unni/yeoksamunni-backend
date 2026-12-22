@@ -1,0 +1,8 @@
+# https 인증서를 자동으로 받아서 Spring(app:8080)으로 넘김
+{$DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 20MB
+	}
+	reverse_proxy app:8080
+}

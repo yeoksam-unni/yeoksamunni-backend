@@ -62,9 +62,23 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 IntelliJ HTTP 테스트: `http/member.http`, `http/report.http`, `http/community.http`
 
 ## 실행 (서버 3개)
-1. AI 서버: `yeoksamunni-AI` 폴더에서 `ENGINE_KEY=local-dev-key uvicorn engine_server:app --port 8000`
-2. 백엔드: `YeoksamUnniApplication` 실행 (8080). 새 테이블과 컬럼은 `schema.sql`이 자동으로 만듦
-3. 화면: `frontend` 폴더에서 `npm install`, `npm run dev` (5173)
+백엔드 레포와 AI 레포를 **같은 폴더 안에** 나란히 두고, 스크립트 하나로 전부 켭니다.
+```
+역삼언니/
+├─ yeoksamunni-backend/   (이 레포)
+└─ yeoksamunni-AI/        (없으면 스크립트가 받음)
+```
+- 맥: `scripts/start.command` 더블클릭
+- 윈도우: `scripts\start.bat` 더블클릭
+
+처음 실행하면 AI 레포 받기, 파이썬 가상환경과 패키지, 얼굴 모델, GMS 키 입력(.env, git에 안 올라감)까지 자동으로 합니다.
+MySQL은 켜진 것이 있으면 그대로 쓰고(ssafy/ssafy), 없으면 `docker-compose.yml`로 띄웁니다. 브라우저는 http://localhost:5173
+
+미리 설치할 것: JDK 25, Node.js 22, Python 3.12, git, (MySQL이 없으면) Docker Desktop
+따로 켜기: `docker compose up -d` → AI 레포에서 `uvicorn engine_server:app --port 8000` → `./mvnw spring-boot:run` (윈도우 `mvnw.cmd`) → `frontend`에서 `npm run dev`
+
+## 배포
+오라클 서버에 Docker로 올립니다. 순서는 [deploy/README.md](deploy/README.md)
 
 ## 예전 추천 규칙 (recommend/service/RecommendCalculator)
 1. 편집 기록(필터, 강도 0~10)마다 `filter_procedure`에서 조건이 맞는 줄만 사용
