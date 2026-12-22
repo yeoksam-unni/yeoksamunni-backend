@@ -32,18 +32,31 @@ public class FortuneService {
             "다이아몬드형", new String[]{"무대에 서는 보석상", "또렷한 선처럼 존재감이 있어서, 사람들 앞에 설 때 운이 트인대요."});
 
     // 닮은 연예인의 얼굴상 → 풀이. 연예인별 얼굴상은 AI 레포의 face/celeb_types.json에서 정함
-    private static final Map<String, String> FACE_TYPES = Map.of(
-            "강아지상", "순하고 다정한 눈매라 처음 만나도 편하게 다가오게 하는 얼굴이래요.",
-            "고양이상", "또렷하고 시크한 눈매라 한번 보면 기억에 남는 얼굴이래요.",
-            "여우상", "날렵한 선이 매력이라 분위기를 바꿀 줄 아는 얼굴이래요.",
-            "토끼상", "동그란 눈과 앞니 미소처럼 생기 있고 귀여운 얼굴이래요.",
-            "곰상", "푸근하고 듬직해서 곁에 있으면 든든한 얼굴이래요.",
-            "사슴상", "맑고 깊은 눈이라 차분하고 우아한 분위기의 얼굴이래요.",
-            "공룡상", "시원시원한 이목구비라 존재감이 큰 얼굴이래요.");
+    private static final Map<String, String> FACE_TYPES = Map.ofEntries(
+            Map.entry("강아지상", "순하고 다정한 눈매라 처음 만나도 편하게 다가오게 하는 얼굴이래요."),
+            Map.entry("고양이상", "또렷하고 시크한 눈매라 한번 보면 기억에 남는 얼굴이래요."),
+            Map.entry("토끼상", "동그란 눈과 앞니 미소처럼 생기 있고 귀여운 얼굴이래요."),
+            Map.entry("사슴상", "맑고 깊은 눈이라 차분하고 우아한 분위기의 얼굴이래요."),
+            Map.entry("여우상", "날렵한 선이 매력이라 분위기를 바꿀 줄 아는 얼굴이래요."),
+            Map.entry("사막여우상", "큰 눈과 갸름한 턱선이 어우러져 귀엽고도 세련된 얼굴이래요."),
+            Map.entry("곰상", "푸근하고 듬직해서 곁에 있으면 든든한 얼굴이래요."),
+            Map.entry("공룡상", "시원시원한 이목구비라 존재감이 큰 얼굴이래요."),
+            Map.entry("뱀상", "길고 날렵한 눈매라 신비롭고 도도한 분위기의 얼굴이래요."),
+            Map.entry("호랑이상", "강렬한 눈빛이라 카리스마가 느껴지는 얼굴이래요."),
+            Map.entry("늑대상", "날카로운 눈매와 뚜렷한 선이 남다른 분위기를 만드는 얼굴이래요."),
+            Map.entry("사자상", "풍성하고 당당한 인상이라 어디서든 눈에 띄는 얼굴이래요."),
+            Map.entry("다람쥐상", "동글동글한 볼과 초롱한 눈이라 발랄하고 사랑스러운 얼굴이래요."),
+            Map.entry("기니피그상", "오밀조밀한 이목구비라 볼수록 귀여운 얼굴이래요."),
+            Map.entry("쥐상", "작고 또렷한 이목구비라 영리하고 재치 있어 보이는 얼굴이래요."),
+            Map.entry("말상", "길쭉한 얼굴선이 시원해서 시원시원하고 믿음직한 얼굴이래요."),
+            Map.entry("원숭이상", "표정이 풍부해서 유쾌하고 친근한 얼굴이래요."),
+            Map.entry("개구리상", "큼직한 눈과 넓은 미소라 밝고 개성 있는 얼굴이래요."),
+            Map.entry("펭귄상", "동그랗고 순한 눈매라 순수하고 귀여운 얼굴이래요."));
 
     private final AiEngineClient aiEngineClient;
 
-    public FortuneResponse read(FaceRequest request) {
+    // gender: 로그인한 회원의 성별(F/M). 닮은 연예인을 같은 성별에서 찾음
+    public FortuneResponse read(FaceRequest request, String gender) {
         AiFaceShape face = aiEngineClient.faceShape(request.image(), request.landmarks());
         if (!face.frontal()) {
             throw new BadRequestException(face.retake());
@@ -52,14 +65,14 @@ public class FortuneService {
         String shape = face.faceShape().shape();
         String[] text = SHAPES.getOrDefault(shape, SHAPES.get("달걀형"));
         return new FortuneResponse(shape, text[0], text[1], readings(face.features()),
-                lookalike(request), NOTICE);
+                lookalike(request, gender), NOTICE);
     }
 
     // 닮은 연예인. AI 서버에 모델이나 연예인 표가 없으면 관상만 보여줌
-    private FortuneResponse.Lookalike lookalike(FaceRequest request) {
+    private FortuneResponse.Lookalike lookalike(FaceRequest request, String gender) {
         AiLookalike result;
         try {
-            result = aiEngineClient.lookalike(request.image(), request.landmarks());
+            result = aiEngineClient.lookalike(request.image(), request.landmarks(), gender);
         } catch (AiEngineException e) {
             log.info("닮은 연예인 건너뜀: {}", e.getMessage());
             return null;

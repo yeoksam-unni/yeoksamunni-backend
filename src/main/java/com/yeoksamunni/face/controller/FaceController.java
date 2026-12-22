@@ -1,9 +1,11 @@
 package com.yeoksamunni.face.controller;
 
+import com.yeoksamunni.common.interceptor.LoginInterceptor;
 import com.yeoksamunni.face.dto.FaceRequest;
 import com.yeoksamunni.face.dto.FortuneResponse;
 import com.yeoksamunni.face.service.AiEngineClient;
 import com.yeoksamunni.face.service.FortuneService;
+import com.yeoksamunni.member.dto.MemberResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.SessionAttribute;
 import org.springframework.web.multipart.MultipartFile;
 
 // 얼굴 분석·보정 (로그인 필요). 사진은 AI 서버로 넘기기만 하고 저장하지 않음
@@ -43,7 +46,8 @@ public class FaceController {
 
     // 재미로 보는 관상
     @PostMapping("/fortune")
-    public FortuneResponse fortune(@Valid @RequestBody FaceRequest request) {
-        return fortuneService.read(request);
+    public FortuneResponse fortune(@Valid @RequestBody FaceRequest request,
+                                   @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember) {
+        return fortuneService.read(request, loginMember.getGender());
     }
 }
