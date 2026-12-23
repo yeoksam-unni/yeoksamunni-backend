@@ -14,6 +14,7 @@ import com.yeoksamunni.report.dao.ReportDao;
 import com.yeoksamunni.report.dto.*;
 import com.yeoksamunni.report.service.ReportSaver;
 import com.yeoksamunni.report.service.ReportServiceImpl;
+import com.yeoksamunni.support.Photos;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -49,7 +50,7 @@ class ReportServiceImplTest {
     }
 
     private static ReportCreateRequest request(boolean consent, EditItem... edits) {
-        return new ReportCreateRequest(List.of(edits), null, null, null, null, "사진", null, consent);
+        return new ReportCreateRequest(List.of(edits), null, null, null, null, Photos.base64("jpg", 10, 10), null, consent);
     }
 
     private static EditItem edit(String code) {

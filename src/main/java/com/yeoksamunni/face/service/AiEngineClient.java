@@ -1,6 +1,7 @@
 package com.yeoksamunni.face.service;
 
 import com.yeoksamunni.common.exception.AiEngineException;
+import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.face.dto.*;
 import com.yeoksamunni.gmskey.CurrentGmsKey;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,7 +15,12 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.multipart.MultipartFile;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.net.http.HttpClient;
 import java.time.Duration;
@@ -25,6 +31,8 @@ import java.util.Map;
 // Python AI 서버(yeoksamunni-AI의 engine_server.py) 호출
 @Component
 public class AiEngineClient {
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final RestClient restClient;
 
@@ -47,24 +55,53 @@ public class AiEngineClient {
     public byte[] analyze(MultipartFile photo) {
         MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
         form.add("photo", photo.getResource());
+        try {
+            PhotoCheck.check(photo.getBytes());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
         return post("/analyze", MediaType.MULTIPART_FORM_DATA, form, byte[].class);
     }
 
+    // image: 원본, regions: 부위 그림, masks: 필터마다 칠한 곳 (모두 base64 사진)
     public byte[] render(byte[] json) {
-        return post("/render", MediaType.APPLICATION_JSON, json, byte[].class);
+        JsonNode body = read(json);
+        checkPhoto(body.path("image"));
+        checkPhoto(body.path("regions"));
+        body.path("masks").forEach(AiEngineClient::checkPhoto);
+        return post("/render", body, byte[].class);
     }
 
     // 추구미 사진과 비슷해지는 필터 강도
     public byte[] startFromChugumi(byte[] json) {
-        return post("/chugumi/start", MediaType.APPLICATION_JSON, json, byte[].class);
+        JsonNode body = read(json);
+        checkPhoto(body.path("chugumi"));
+        return post("/chugumi/start", body, byte[].class);
+    }
+
+    // 받은 글자를 그대로 넘기지 않고 읽은 결과를 넘김. 같은 이름이 두 번 적힌 JSON으로 검사를 피하지 못하게
+    private static JsonNode read(byte[] json) {
+        try {
+            return JSON.readTree(json);
+        } catch (JacksonException e) {
+            throw new BadRequestException("요청 형식을 확인해주세요");
+        }
+    }
+
+    private static void checkPhoto(JsonNode photo) {
+        if (photo.isString()) {
+            PhotoCheck.check(photo.asString());
+        }
     }
 
     public AiFaceShape faceShape(String image, List<List<Double>> landmarks) {
+        PhotoCheck.check(image);
         return post("/face-shape", Map.of("image", image, "landmarks", landmarks), AiFaceShape.class);
     }
 
     // 닮은 연예인 (ArcFace). /face-shape와 같은 값 + 성별(F/M, null이면 전체에서 찾음)
     public AiLookalike lookalike(String image, List<List<Double>> landmarks, String gender) {
+        PhotoCheck.check(image);
         Map<String, Object> body = new HashMap<>();
         body.put("image", image);
         body.put("landmarks", landmarks);
@@ -74,6 +111,7 @@ public class AiEngineClient {
 
     // 원본 사진이 외부 AI(Claude)로 전송되므로 동의를 받은 뒤에만 호출
     public AiMood nowMood(String image) {
+        PhotoCheck.check(image);
         return postLlm("/mood/now", Map.of("image", image), AiMood.class);
     }
 

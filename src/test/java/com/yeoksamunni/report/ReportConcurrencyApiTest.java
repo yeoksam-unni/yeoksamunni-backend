@@ -3,6 +3,7 @@ package com.yeoksamunni.report;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.yeoksamunni.support.Browser;
+import com.yeoksamunni.support.Photos;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -142,7 +143,7 @@ class ReportConcurrencyApiTest {
         ai.stubFor(post("/mood/now").willReturn(serverError().withFixedDelay(AI_DELAY_MS)));
 
         int status = member.post("/api/reports", Map.of("edits", edits(), "title", "재현",
-                "image", "사진", "moodConsent", true)).status();
+                "image", Photos.base64("jpg", 10, 10), "moodConsent", true)).status();
 
         assertThat(aiCalls("/mood/now")).as("AI /mood/now를 실제로 불렀는지").isPositive();
         assertSoftly(softly -> {

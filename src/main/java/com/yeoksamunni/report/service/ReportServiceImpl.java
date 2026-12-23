@@ -12,6 +12,7 @@ import com.yeoksamunni.face.dto.AiFaceShape;
 import com.yeoksamunni.face.dto.AiMood;
 import com.yeoksamunni.face.dto.AiReport;
 import com.yeoksamunni.face.service.AiEngineClient;
+import com.yeoksamunni.face.service.PhotoCheck;
 import com.yeoksamunni.gmskey.CurrentGmsKey;
 import com.yeoksamunni.recommend.dto.Budget;
 import com.yeoksamunni.recommend.dto.EditItem;
@@ -99,6 +100,9 @@ public class ReportServiceImpl implements ReportService {
 
     // AI에 물어보고 저장한 뒤 리포트 id를 돌려줌
     private Long generate(Long memberId, String requestKey, ReportCreateRequest request) {
+        if (request.image() != null) {
+            PhotoCheck.check(request.image()); // 돈이 드는 AI를 부르기 전에 확인
+        }
         Map<String, BigDecimal> edits = toMap(request.edits());
         Budget budget = request.budget() == null ? Budget.EFFECT : request.budget();
 

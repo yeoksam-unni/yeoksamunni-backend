@@ -4,6 +4,7 @@ import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.support.Browser;
+import com.yeoksamunni.support.Photos;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -116,7 +117,7 @@ class OwnGmsKeyApiTest {
     }
 
     private Browser.Result createReport() {
-        return keep(member.post("/api/reports", Map.of("title", "leak-control", "image", "사진", "moodConsent", true,
+        return keep(member.post("/api/reports", Map.of("title", "leak-control", "image", Photos.base64("jpg", 10, 10), "moodConsent", true,
                 "landmarks", List.of(List.of(0.1, 0.2, 0.3)),
                 "edits", List.of(Map.of("filterCode", "F1_jaw_lift", "strength", 5)))));
     }
