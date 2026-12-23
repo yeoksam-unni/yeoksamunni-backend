@@ -1,15 +1,15 @@
 <script setup>
 // 이메일 → 인증번호 → 비밀번호·닉네임·성별·전화번호
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { signup } from '../api'
+import BackButton from '../components/BackButton.vue'
 import EmailCode from '../components/EmailCode.vue'
 import PhoneConfirm from '../components/PhoneConfirm.vue'
 import PhoneInput from '../components/PhoneInput.vue'
 import { clearStep, loadStep } from '../emailStep'
 import { member } from '../member'
+import { enter } from '../router'
 
-const router = useRouter()
 const saved = loadStep('SIGNUP')
 const email = ref(saved?.step === 'done' ? saved.email : '') // 인증을 마친 이메일
 const form = reactive({ nickname: '', password: '', gender: '', phone: '', privacyAgreed: false })
@@ -27,9 +27,9 @@ async function submit() {
   error.value = ''
   loading.value = true
   try {
-    member.value = await signup(form)
+    const me = await signup(form)
     clearStep('SIGNUP')
-    router.push('/')
+    await enter(me, 'signup')
   } catch (e) {
     error.value = e.message
     if (e.code === 'EMAIL_NOT_VERIFIED') { // 인증한 지 오래됐으면 처음부터
@@ -44,6 +44,7 @@ async function submit() {
 
 <template>
   <main class="screen auth">
+    <header class="bar"><BackButton fallback="/opening" /></header>
     <div class="scroll">
       <p class="wordmark">역삼언니</p>
       <h1>반가워요, 처음이죠?</h1>
@@ -79,7 +80,7 @@ async function submit() {
         <label>
           전화번호
           <PhoneInput ref="phoneInput" v-model="form.phone" aria-describedby="phone-use" />
-          <span id="phone-use" class="sub small">카카오톡으로 리포트를 보내드릴 때만 써요</span>
+          <span id="phone-use" class="sub small">리포트 알림을 보내드릴 때만 써요</span>
         </label>
         <section class="consent" aria-labelledby="consent-title">
           <h2 id="consent-title">개인정보 수집·이용</h2>
@@ -90,7 +91,7 @@ async function submit() {
                 <li>이메일·비밀번호: 로그인, 비밀번호 찾기</li>
                 <li>닉네임: 수다방에 표시</li>
                 <li>성별: 닮은 연예인 찾기</li>
-                <li>전화번호: 카카오톡 리포트 전송</li>
+                <li>전화번호: 리포트 알림</li>
               </ul>
             </dd>
             <dt>보관</dt><dd>탈퇴할 때까지. 탈퇴하면 삭제해요</dd>
@@ -105,7 +106,7 @@ async function submit() {
       </form>
       <PhoneConfirm ref="confirmPhone" :phone="form.phone" @confirm="submit" @edit="phoneInput.focus()" />
 
-      <RouterLink class="swap" to="/login">이미 계정이 있어요</RouterLink>
+      <RouterLink class="swap" to="/login" replace>이미 계정이 있어요</RouterLink>
       <RouterLink v-if="member?.guest" class="swap" to="/">계속 둘러보기</RouterLink>
     </div>
   </main>

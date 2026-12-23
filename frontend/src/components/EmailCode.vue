@@ -3,6 +3,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { getEmailStatus, sendEmailCode, verifyEmailCode } from '../api'
 import { clearStep, loadStep, saveStep } from '../emailStep'
+import { hideToast, toast } from '../toast'
 
 const props = defineProps({ purpose: String }) // SIGNUP / PASSWORD_RESET
 const emit = defineEmits(['done'])
@@ -23,12 +24,14 @@ const delivery = ref('sending')
 const restored = ref(false) // 방금 보낸 것이 아니라 저장된 단계에서 이어서 하는 중
 const POLL_GAP = 2000
 const POLL_TIME = 70 * 1000 // 서버는 1분이 지나면 실패로 답함
+let sending = false // '보내는 중' 알림이 떠 있는지
 let round = 0 // 바뀌면 전에 하던 확인은 멈춤
 
 const timer = setInterval(() => { now.value = Date.now() }, 1000)
 onBeforeUnmount(() => {
   clearInterval(timer)
   round++
+  if (sending) hideToast()
 })
 
 if (step.value === 'code') resume()
@@ -38,6 +41,12 @@ function resume() {
   watchDelivery()
 }
 
+// 보낸 결과를 화면 위 알림으로 보여줌
+function notify(text, type) {
+  sending = type === 'loading'
+  toast(text, type)
+}
+
 async function watchDelivery() {
   const mine = ++round
   const until = Date.now() + POLL_TIME
@@ -45,18 +54,24 @@ async function watchDelivery() {
   while (Date.now() < until) {
     const status = await getEmailStatus().then((r) => r.status, () => null)
     if (mine !== round) return
-    if (status === 'SENT') { delivery.value = 'sent'; return }
+    if (status === 'SENT') {
+      delivery.value = 'sent'
+      if (!restored.value) notify('인증번호를 보냈어요. 메일함을 확인해 주세요.')
+      return
+    }
     if (status === 'NONE') break // 다른 브라우저에서 보냈거나 로그인이 바뀐 경우
     if (status === 'FAILED') {
       delivery.value = 'failed'
       sentAt.value = 0 // 바로 다시 보낼 수 있게
       saveCode()
+      notify('메일을 보내지 못했어요. 다시 보내기를 눌러 주세요.', 'error')
       return
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_GAP))
     if (mine !== round) return
   }
   delivery.value = 'unknown'
+  if (!restored.value) notify('메일을 보냈는지 확인하지 못했어요. 메일함을 확인해 주세요.', 'error')
 }
 
 const saveCode = () => saveStep(props.purpose, { step: 'code', email: email.value, sentAt: sentAt.value })
@@ -80,7 +95,13 @@ async function run(action) {
 }
 
 const send = () => run(async () => {
-  await sendEmailCode(email.value, props.purpose)
+  notify('인증번호를 보내는 중이에요', 'loading')
+  try {
+    await sendEmailCode(email.value, props.purpose)
+  } catch (e) {
+    notify(e.message, 'error')
+    throw e
+  }
   sentAt.value = now.value = Date.now()
   code.value = ''
   step.value = 'code'
@@ -92,6 +113,7 @@ const send = () => run(async () => {
 
 const check = () => run(async () => {
   await verifyEmailCode(email.value, props.purpose, code.value)
+  hideToast()
   round++ // 늦게 온 발송 상태가 '인증 완료' 저장값을 덮어쓰지 않게
   saveStep(props.purpose, { step: 'done', email: email.value })
   emit('done', email.value)
@@ -119,11 +141,9 @@ function changeEmail() {
   <form v-else class="fields" @submit.prevent="check">
     <div role="status">
       <p class="small"><b>{{ email }}</b></p>
-      <p v-if="delivery === 'failed'" class="error">메일을 보내지 못했어요. 다시 보내기를 눌러주세요.</p>
-      <p v-else-if="restored" class="sub small">아까 보낸 인증번호를 입력하거나 다시 받으세요.</p>
-      <p v-else-if="delivery === 'sending'" class="sub small">인증번호를 보내는 중이에요.</p>
-      <p v-else-if="delivery === 'sent'" class="sub small">인증번호를 보냈어요. 10분 안에 입력해주세요.</p>
-      <p v-else class="sub small">메일을 보냈는지 확인하지 못했어요. 메일함을 확인해주세요.</p>
+      <p v-if="restored && delivery !== 'failed'" class="sub small">아까 보낸 인증번호를 입력하거나 다시 받으세요.</p>
+      <p v-else-if="delivery === 'failed'" class="sub small">아직 메일을 보내지 못했어요. 다시 보내기를 눌러 주세요.</p>
+      <p v-else class="sub small">메일로 받은 인증번호를 10분 안에 입력해주세요.</p>
     </div>
     <label>
       인증번호 6자리

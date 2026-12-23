@@ -1,11 +1,9 @@
 <script setup>
 // 둘러보기(게스트) 시작 버튼. 오프닝과 로그인 화면에서 씀
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
 import { startGuest } from '../api'
-import { member } from '../member'
+import { enter } from '../router'
 
-const router = useRouter()
 const error = ref('')
 const busy = ref(false)
 
@@ -13,8 +11,7 @@ async function start() {
   error.value = ''
   busy.value = true
   try {
-    member.value = await startGuest()
-    router.push('/')
+    await enter(await startGuest(), 'guest')
   } catch (e) {
     error.value = e.message
   } finally {
