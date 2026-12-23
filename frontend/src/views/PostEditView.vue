@@ -1,8 +1,16 @@
+<script>
+// 쓰다가 로그인이 풀린 글. 같은 사람이 다시 로그인하면 되돌려 줌
+let kept = null // { owner, id, form }
+</script>
+
 <script setup>
 // 글쓰기와 수정. id가 있으면 수정
-import { onMounted, reactive, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createPost, getPost, updatePost } from '../api'
+import BackButton from '../components/BackButton.vue'
+import { goBack, returnTo, useUnsaved } from '../back'
+import { member } from '../member'
 import { loadProcedures, procedureGroups } from '../procedures'
 
 const props = defineProps({ id: String })
@@ -11,6 +19,11 @@ const router = useRouter()
 const form = reactive({ procedureId: Number(route.query.procedure) || null, title: '', content: '' })
 const busy = ref(true)
 const error = ref('')
+const owner = member.value?.id
+let before = JSON.stringify(form)
+const dirty = () => JSON.stringify(form) !== before
+useUnsaved(dirty, '쓰던 글이 저장되지 않아요. 나갈까요?')
+onBeforeUnmount(() => { kept = !member.value && dirty() ? { owner, id: props.id, form: { ...form } } : null })
 
 onMounted(async () => {
   try {
@@ -20,6 +33,9 @@ onMounted(async () => {
       if (!post.mine) return router.replace(`/posts/${props.id}`)
       Object.assign(form, { procedureId: post.procedureId, title: post.title, content: post.content })
     }
+    before = JSON.stringify(form)
+    if (kept && kept.owner === owner && kept.id === props.id) Object.assign(form, kept.form)
+    kept = null
   } catch (e) {
     error.value = e.message
   } finally {
@@ -32,7 +48,8 @@ async function save() {
   busy.value = true
   try {
     const { post } = await (props.id ? updatePost(props.id, form) : createPost(form))
-    router.replace(`/posts/${post.id}`)
+    before = JSON.stringify(form)
+    returnTo(router, `/posts/${post.id}`, 'replace')
   } catch (e) {
     error.value = e.message
   } finally {
@@ -44,8 +61,8 @@ async function save() {
 <template>
   <main class="screen">
     <header class="bar">
-      <h1 class="page-title">{{ id ? '글 수정' : '글쓰기' }}</h1>
-      <button class="text" @click="router.back()">취소</button>
+      <div class="bar-left"><BackButton fallback="/posts" /><h1 class="page-title">{{ id ? '글 수정' : '글쓰기' }}</h1></div>
+      <button class="text" @click="goBack(router, '/posts')">취소</button>
     </header>
     <form class="column" @submit.prevent="save">
       <div class="scroll form">

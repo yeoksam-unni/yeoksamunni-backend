@@ -22,6 +22,7 @@ import PayResultView from './views/PayResultView.vue'
 import PostEditView from './views/PostEditView.vue'
 import PostsView from './views/PostsView.vue'
 import PostView from './views/PostView.vue'
+import QuestionsView from './views/QuestionsView.vue'
 import ReportView from './views/ReportView.vue'
 import ResultView from './views/ResultView.vue'
 import SharedReportView from './views/SharedReportView.vue'
@@ -52,6 +53,7 @@ const router = createRouter({
     { path: '/r/:token', component: SharedReportView, props: true, meta: { open: true } }, // 메일로 받은 24시간 링크 (로그인 없이)
 
     // 수다방, 발표 질문함
+    { path: '/questions', component: QuestionsView },
     { path: '/posts', component: PostsView },
     { path: '/posts/new', component: PostEditView, meta: { memberOnly: true } },
     { path: '/posts/:id(\\d+)', component: PostView, props: true },

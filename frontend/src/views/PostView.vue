@@ -1,7 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createComment, deleteComment, deletePost, getPost } from '../api'
+import { returnTo, useUnsaved } from '../back'
+import BackButton from '../components/BackButton.vue'
+import GrowInput from '../components/GrowInput.vue'
 import { dateTimeText } from '../format'
 import { member } from '../member'
 
@@ -12,6 +15,10 @@ const comments = ref([])
 const text = ref('')
 const busy = ref(false)
 const error = ref('')
+
+const isQuestion = computed(() => post.value?.board === 'QUESTION')
+const list = computed(() => (isQuestion.value ? '/questions' : '/posts'))
+useUnsaved(() => !!text.value.trim(), '쓰던 댓글이 저장되지 않아요. 나갈까요?')
 
 onMounted(() => run(async () => show(await getPost(props.id))))
 
@@ -37,30 +44,31 @@ const addComment = () => run(async () => {
   text.value = ''
 })
 const removeComment = (id) => run(async () => {
+  if (!confirm('이 댓글을 삭제할까요?')) return
   await deleteComment(props.id, id)
   comments.value = comments.value.filter((c) => c.id !== id)
 })
 const removePost = () => run(async () => {
   if (!confirm('이 글을 삭제할까요? 댓글도 같이 지워져요.')) return
   await deletePost(props.id)
-  router.replace('/posts')
+  returnTo(router, list.value, 'replace')
 })
 </script>
 
 <template>
   <main class="screen">
     <header class="bar">
-      <RouterLink class="text more" to="/posts">목록</RouterLink>
+      <div class="bar-left"><BackButton :fallback="list" /><button class="text" @click="returnTo(router, list)">목록</button></div>
       <div v-if="post?.mine" class="history">
-        <RouterLink class="text more" :to="`/posts/${id}/edit`">수정</RouterLink>
+        <RouterLink v-if="!isQuestion" class="text more" :to="`/posts/${id}/edit`">수정</RouterLink>
         <button class="text danger" :disabled="busy" @click="removePost">삭제</button>
       </div>
     </header>
 
     <div class="scroll">
       <article v-if="post" class="post">
-        <small class="accent">{{ post.procedureName ?? '자유 수다' }}</small>
-        <h1>{{ post.title }}</h1>
+        <small class="accent">{{ isQuestion ? '질문함' : post.procedureName ?? '자유 수다' }}</small>
+        <h1 v-if="!isQuestion">{{ post.title }}</h1>
         <p class="sub small">{{ post.nickname }}, {{ dateTimeText(post.createdAt) }}</p>
         <p class="content">{{ post.content }}</p>
       </article>
@@ -70,7 +78,7 @@ const removePost = () => run(async () => {
         <ul class="links">
           <li v-for="c in comments" :key="c.id" class="comment">
             <div class="title-row"><small class="sub">{{ c.nickname }}, {{ dateTimeText(c.createdAt) }}</small><button v-if="c.mine" class="text" :disabled="busy" @click="removeComment(c.id)">삭제</button></div>
-            <p>{{ c.content }}</p>
+            <p class="comment-text">{{ c.content }}</p>
           </li>
         </ul>
       </section>
@@ -83,7 +91,7 @@ const removePost = () => run(async () => {
     <form v-else class="dock" @submit.prevent="addComment">
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div v-if="post" class="ask">
-        <input v-model="text" maxlength="500" placeholder="댓글 쓰기" aria-label="댓글" />
+        <GrowInput v-model="text" maxlength="500" placeholder="댓글 쓰기" aria-label="댓글" />
         <button class="btn primary" :disabled="!text.trim() || busy">등록</button>
       </div>
     </form>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getPosts } from '../api'
+import BackButton from '../components/BackButton.vue'
 import TabBar from '../components/TabBar.vue'
 import { dateText } from '../format'
 import { loadProcedures, procedureGroups } from '../procedures'
@@ -43,11 +44,15 @@ const choose = (event) => router.replace({ path: '/posts', query: event.target.v
 <template>
   <main class="screen">
     <header class="bar">
-      <h1 class="page-title">수다방</h1>
+      <div class="bar-left"><BackButton /><h1 class="page-title">수다방</h1></div>
       <RouterLink class="text accent more" :to="{ path: '/posts/new', query: route.query }">글쓰기</RouterLink>
     </header>
 
     <div class="scroll form">
+      <RouterLink class="card question-card" to="/questions">
+        <b>발표 질문함</b>
+        <p class="sub">발표를 듣다가 궁금한 점을 남겨주세요. 둘러보기 중에도 쓸 수 있어요.</p>
+      </RouterLink>
       <label>
         시술
         <select :value="procedure" @change="choose">
