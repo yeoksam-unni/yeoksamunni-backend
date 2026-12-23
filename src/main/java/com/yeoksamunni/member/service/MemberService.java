@@ -16,5 +16,8 @@ public interface MemberService {
 
     String changePhone(Long memberId, String phone);
 
+    // 회원과 기록을 모두 지우고 모든 기기에서 로그아웃. 되돌릴 수 없어서 비밀번호를 다시 확인
+    void withdraw(Long memberId, String password);
+
     void resetPassword(String verifiedEmail, String newPassword);
 }

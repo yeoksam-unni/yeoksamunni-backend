@@ -13,6 +13,7 @@ POST /api/members/login          로그인 → 세션에 loginMember 저장, JSE
 POST /api/members/logout         세션 삭제
 GET  /api/members/me             내 정보 (로그인 필요)
 GET, PUT /api/members/me/phone   내 전화번호 보기·바꾸기 (게스트는 403)
+POST /api/members/me/withdraw    회원 탈퇴 {password}. 회원·기록·인증번호·모든 기기의 세션 삭제
 ```
 
 ```

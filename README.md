@@ -42,6 +42,7 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | POST | /api/members/logout | 로그아웃 | X |
 | GET | /api/members/me | 내 정보 | O |
 | GET, PUT | /api/members/me/phone | 내 전화번호 보기, 바꾸기 {phone} (게스트 불가) | O |
+| POST | /api/members/me/withdraw | 회원 탈퇴 {password}. 기록까지 모두 삭제 (게스트 불가) | O |
 | GET | /api/catalog/regions | 부위 전체 + 부위별 필터 | X |
 | GET | /api/catalog/regions/{regionCode}/filters | 부위별 필터 | X |
 | GET | /api/catalog/filters/{filterCode}/procedures | 필터에 연결된 시술 (가중치·조건) | X |

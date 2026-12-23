@@ -66,7 +66,7 @@ public class MemberServiceImpl implements MemberService {
     public String phone(Long memberId) {
         Member member = memberDao.selectById(memberId);
         if (member == null || member.isGuest()) {
-            throw memberOnly();
+            throw memberOnly("전화번호는 가입할 때 입력할 수 있어요");
         }
         return member.getPhone();
     }
@@ -76,17 +76,32 @@ public class MemberServiceImpl implements MemberService {
         String digits = digits(phone);
         // 같은 번호로 저장해도 1 (MySQL 드라이버는 바뀐 줄이 아니라 찾은 줄을 셈)
         if (memberDao.updatePhone(memberId, digits) == 0) {
-            throw memberOnly();
+            throw memberOnly("전화번호는 가입할 때 입력할 수 있어요");
         }
         return digits;
+    }
+
+    @Override
+    @Transactional
+    public void withdraw(Long memberId, String password) {
+        Member member = memberDao.selectById(memberId);
+        if (member == null || member.isGuest()) {
+            throw memberOnly("둘러보기 기록은 로그아웃하면 사라져요");
+        }
+        if (!passwordEncoder.matches(password, member.getPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD", "비밀번호가 맞지 않아요");
+        }
+        memberDao.delete(memberId);
+        memberDao.deleteEmailCodes(member.getEmail());
+        memberDao.deleteSessions(String.valueOf(memberId));
     }
 
     private static String digits(String phone) {
         return phone.replaceAll("\\D", "");
     }
 
-    private static ApiException memberOnly() {
-        return new ApiException(HttpStatus.FORBIDDEN, "MEMBER_ONLY", "전화번호는 가입할 때 입력할 수 있어요");
+    private static ApiException memberOnly(String message) {
+        return new ApiException(HttpStatus.FORBIDDEN, "MEMBER_ONLY", message);
     }
 
     // 바꾸기 전에 로그인한 세션은 모두 끊김 (LoginInterceptor에서 확인)

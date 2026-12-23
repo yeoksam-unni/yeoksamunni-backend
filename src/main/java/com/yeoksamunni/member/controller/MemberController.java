@@ -9,6 +9,7 @@ import com.yeoksamunni.member.dto.PasswordResetRequest;
 import com.yeoksamunni.member.dto.PhoneRequest;
 import com.yeoksamunni.member.dto.PhoneResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
+import com.yeoksamunni.member.dto.WithdrawRequest;
 import com.yeoksamunni.member.service.MemberService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -83,5 +84,15 @@ public class MemberController {
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
             @Valid @RequestBody PhoneRequest request) {
         return new PhoneResponse(memberService.changePhone(loginMember.getId(), request.phone()));
+    }
+
+    // 회원 탈퇴
+    @PostMapping("/me/withdraw")
+    public ResponseEntity<Void> withdraw(
+            @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
+            @Valid @RequestBody WithdrawRequest request, HttpSession session) {
+        memberService.withdraw(loginMember.getId(), request.password());
+        session.invalidate();
+        return ResponseEntity.noContent().build();
     }
 }

@@ -84,8 +84,15 @@ async function submit() {
         <section class="consent" aria-labelledby="consent-title">
           <h2 id="consent-title">개인정보 수집·이용</h2>
           <dl class="facts">
-            <dt>항목</dt><dd>이메일, 전화번호</dd>
-            <dt>목적</dt><dd>이메일은 로그인과 비밀번호 찾기, 전화번호는 카카오톡 리포트 전송</dd>
+            <dt>항목</dt><dd>이메일, 비밀번호, 닉네임, 성별, 전화번호</dd>
+            <dt>목적</dt><dd>
+              <ul>
+                <li>이메일·비밀번호: 로그인, 비밀번호 찾기</li>
+                <li>닉네임: 수다방에 표시</li>
+                <li>성별: 닮은 연예인 찾기</li>
+                <li>전화번호: 카카오톡 리포트 전송</li>
+              </ul>
+            </dd>
             <dt>보관</dt><dd>탈퇴할 때까지. 탈퇴하면 삭제해요</dd>
           </dl>
           <label class="check">

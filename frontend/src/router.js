@@ -63,12 +63,12 @@ router.beforeEach(async (to, from) => {
   }
 })
 
-export function goLogin() {
+export function goLogin(query) {
   member.value = null
   setImage(null) // 다음 사람에게 내 사진이 보이지 않게
-  router.push('/login')
+  router.push({ path: '/login', query })
 }
-session.onExpired = goLogin
+session.onExpired = () => goLogin()
 session.onJoinNeeded = (message) => { joinMessage.value = message }
 
 export default router

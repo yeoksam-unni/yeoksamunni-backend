@@ -45,6 +45,18 @@
         WHERE id = #{id} AND is_guest = 0
     </update>
 
+    <delete id="delete" parameterType="long">
+        DELETE FROM member WHERE id = #{id} AND is_guest = 0
+    </delete>
+
+    <delete id="deleteEmailCodes" parameterType="string">
+        DELETE FROM email_verification WHERE email = #{email}
+    </delete>
+
+    <delete id="deleteSessions" parameterType="string">
+        DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME = #{principal}
+    </delete>
+
     <!-- 로그인이 필요한 요청마다 확인 -->
     <select id="selectLoginState" parameterType="long" resultType="com.yeoksamunni.member.dto.LoginState">
         SELECT password_changed_at, is_guest AS guest,

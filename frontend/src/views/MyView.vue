@@ -3,6 +3,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import { getPhone, getPosts, getReports, getSchedules, logout, updatePhone } from '../api'
 import PhoneInput from '../components/PhoneInput.vue'
 import TabBar from '../components/TabBar.vue'
+import WithdrawDialog from '../components/WithdrawDialog.vue'
 import { dateTimeText, phoneText } from '../format'
 import { member } from '../member'
 import { goLogin } from '../router'
@@ -19,6 +20,7 @@ const saving = ref(false)
 const phoneError = ref('')
 const phoneInput = ref(null)
 const editButton = ref(null)
+const withdrawDialog = ref(null)
 
 onMounted(async () => {
   try {
@@ -131,7 +133,9 @@ async function onLogout() {
           <li v-for="post in posts" :key="post.id"><RouterLink :to="`/posts/${post.id}`"><b>{{ post.title }}</b><span class="sub">댓글 {{ post.commentCount }}</span></RouterLink></li>
         </ul>
       </template>
+      <button v-if="member && !member.guest" class="text sub withdraw" @click="withdrawDialog.open()">회원 탈퇴</button>
     </div>
+    <WithdrawDialog ref="withdrawDialog" @done="goLogin({ left: 1 })" />
     <TabBar />
   </main>
 </template>

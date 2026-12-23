@@ -44,6 +44,7 @@ export const startGuest = () => request('POST', '/members/guest')
 export const logout = () => request('POST', '/members/logout')
 export const getMe = () => request('GET', '/members/me')
 export const getPhone = () => request('GET', '/members/me/phone')
+export const withdraw = (password) => request('POST', '/members/me/withdraw', { password })
 export const updatePhone = (phone) => request('PUT', '/members/me/phone', { phone })
 
 // 부위·필터·시술 목록
