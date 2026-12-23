@@ -29,6 +29,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-validation</artifactId>
         </dependency>
+        <!-- 세션을 MySQL에 저장: 서버를 다시 켜도 로그인이 유지됨 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-session-jdbc</artifactId>
+        </dependency>
         <!-- 이메일 인증 코드 발송 (Gmail SMTP) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

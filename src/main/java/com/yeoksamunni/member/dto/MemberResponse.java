@@ -3,7 +3,7 @@ package com.yeoksamunni.member.dto;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
-// 세션에 저장하고 응답으로도 내려주는 값 (비밀번호 없음)
+// 세션(DB)에 직렬화해서 저장하고 응답으로도 내려주는 값 (비밀번호 없음)
 @Getter
 @AllArgsConstructor
 public class MemberResponse implements java.io.Serializable {

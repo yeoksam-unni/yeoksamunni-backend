@@ -3,7 +3,12 @@ server:
   forward-headers-strategy: none   # X-Forwarded-For를 믿지 않음. 배포에서만 caddy 주소를 정해서 켬 (deploy/docker-compose.yml)
   servlet:
     session:
-      timeout: 60m
+      timeout: 14d             # 마지막으로 쓴 뒤 14일
+      cookie:
+        name: JSESSIONID
+        max-age: 14d           # 없으면 아이폰 홈 화면 앱을 완전히 닫을 때 로그인이 풀림
+        http-only: true
+        same-site: lax         # secure는 https인 배포에서만 켬 (deploy/docker-compose.yml)
 
 spring:
   application:
@@ -18,6 +23,10 @@ spring:
       max-file-size: 15MB
       max-request-size: 16MB
       file-size-threshold: 16MB   # 얼굴 사진을 임시 파일로도 남기지 않고 메모리에서만 처리
+  session:
+    jdbc:
+      initialize-schema: never      # 테이블은 schema.sql이 만듦
+      cleanup-cron: "0 */10 * * * *" # 만료된 세션 정리
   mail:                       # 인증 코드 발송. 값은 환경변수로만 (Gmail 주소와 앱 비밀번호)
     host: smtp.gmail.com
     port: 587

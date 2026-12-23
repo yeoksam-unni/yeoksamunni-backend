@@ -16,8 +16,9 @@ brew install k6
    ```
 3. Spring을 가짜 서버에 붙여서 켜기 (터미널 2). MySQL은 켜져 있어야 함
    ```bash
-   ENGINE_URL=http://localhost:8001 ./mvnw spring-boot:run
+   SPRING_PROFILES_ACTIVE=local ENGINE_URL=http://localhost:8001 ./mvnw spring-boot:run
    ```
+   `local` 프로필은 k6가 이메일 인증을 건너뛰고 가입하는 API(`/api/auth/email/test-verify`)를 켬. 시작 스크립트와 배포에서는 켜지 않음
 4. 측정 (터미널 3)
    ```bash
    k6 run tools/k6/report.js      # 시나리오 1: 같은 리포트 생성 20건 동시

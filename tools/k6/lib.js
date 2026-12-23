@@ -6,10 +6,13 @@ export const FAKE = __ENV.FAKE || 'http://localhost:8001'
 const JSON_HEADERS = { 'Content-Type': 'application/json' }
 
 // 매번 새 계정으로 로그인하고 세션 쿠키 값을 돌려줌
+// 이메일 인증은 local 프로필에만 있는 API로 건너뜀
 export function login() {
   const email = `k6-${Date.now()}@test.com`
   const password = 'password123'
-  http.post(`${API}/api/members/signup`, JSON.stringify({ email, password, nickname: 'k6', gender: 'F' }), { headers: JSON_HEADERS })
+  const verified = http.post(`${API}/api/auth/email/test-verify`, JSON.stringify({ email }), { headers: JSON_HEADERS })
+  if (verified.status !== 204) throw new Error(`인증 건너뛰기 실패(${verified.status}). Spring을 SPRING_PROFILES_ACTIVE=local 로 켰는지 확인하세요`)
+  http.post(`${API}/api/members/signup`, JSON.stringify({ password, nickname: 'k6', gender: 'F' }), { headers: JSON_HEADERS })
   const res = http.post(`${API}/api/members/login`, JSON.stringify({ email, password }), { headers: JSON_HEADERS })
   const session = res.cookies.JSESSIONID && res.cookies.JSESSIONID[0].value
   if (!session) throw new Error(`로그인 실패: ${res.status} ${res.body}`)

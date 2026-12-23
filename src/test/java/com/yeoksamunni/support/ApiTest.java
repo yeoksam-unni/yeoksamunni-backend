@@ -24,7 +24,7 @@ import static org.mockito.Mockito.when;
 // 진짜 서버와 MySQL로 하는 API 테스트. 개발용 DB와 섞이지 않게 yeoksam_test를 씀 (없으면 자동 생성)
 // 메일과 AI 서버는 가짜
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "spring.datasource.url=jdbc:mysql://localhost:3306/yeoksam_test?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true",
+        "spring.datasource.url=jdbc:mysql://localhost:3306/${TEST_DB:yeoksam_test}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true",
         "spring.mail.username=", "spring.mail.password=", "yeoksam.guest.per-ip-per-hour=1000"})
 public abstract class ApiTest {
 
@@ -52,6 +52,7 @@ public abstract class ApiTest {
     @AfterEach
     void clean() {
         jdbc.update("DELETE FROM member"); // 리포트, 일정, 글도 같이 지워짐
+        jdbc.update("DELETE FROM SPRING_SESSION");
         jdbc.update("DELETE FROM email_verification");
         jdbc.update("DELETE FROM email_send_limit");
     }
