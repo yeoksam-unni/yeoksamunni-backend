@@ -35,6 +35,7 @@ class MemberServiceImplTest {
         req.setPassword("password1234");
         req.setNickname("기림");
         req.setGender("F");
+        req.setPhone("010-1234-5678");
         return req;
     }
 
@@ -47,7 +48,8 @@ class MemberServiceImplTest {
         verify(memberDao).insert(argThat(m ->
                 !m.getPassword().equals("password1234")
                         && passwordEncoder.matches("password1234", m.getPassword())
-                        && "F".equals(m.getGender())));
+                        && "F".equals(m.getGender())
+                        && "01012345678".equals(m.getPhone())));
     }
 
     @Test

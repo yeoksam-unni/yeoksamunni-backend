@@ -4,7 +4,9 @@ import com.yeoksamunni.support.ApiTest;
 import com.yeoksamunni.support.Browser;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -56,6 +58,25 @@ class EmailAuthApiTest extends ApiTest {
     @Test
     void 인증하지_않으면_가입할_수_없다() {
         assertThat(browser().post("/api/members/signup", signupForm()).code()).isEqualTo("EMAIL_NOT_VERIFIED");
+    }
+
+    @Test
+    void 전화번호가_없거나_틀리면_가입할_수_없고_응답에도_나오지_않는다() {
+        Browser browser = browser();
+        verifyEmail(browser, email, SIGNUP);
+        for (String phone : new String[]{"", "010-1234", "02-123-4567", "010-1234-56789"}) {
+            Map<String, Object> form = new HashMap<>(signupForm());
+            form.put("phone", phone);
+            assertThat(browser.post("/api/members/signup", form).code()).as(phone).isEqualTo("INVALID_INPUT");
+        }
+        Map<String, Object> missing = new HashMap<>(signupForm());
+        missing.remove("phone");
+        assertThat(browser.post("/api/members/signup", missing).code()).isEqualTo("INVALID_INPUT");
+
+        Browser.Result joined = browser.post("/api/members/signup", signupForm());
+        assertThat(joined.status()).isEqualTo(201);
+        assertThat(joined.body().has("phone")).isFalse();
+        assertThat(jdbc.queryForObject("SELECT phone FROM member WHERE email = ?", String.class, email)).isEqualTo("01012345678");
     }
 
     @Test

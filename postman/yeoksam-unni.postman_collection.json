@@ -70,7 +70,7 @@
             "url": "{{baseUrl}}/api/members/signup",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"password\": \"password1234\",\n  \"nickname\": \"기림\",\n  \"gender\": \"F\"\n}"
+              "raw": "{\n  \"password\": \"password1234\",\n  \"nickname\": \"기림\",\n  \"gender\": \"F\",\n  \"phone\": \"010-1234-5678\"\n}"
             }
           },
           "event": [

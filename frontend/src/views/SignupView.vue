@@ -1,5 +1,5 @@
 <script setup>
-// 이메일 → 인증번호 → 비밀번호·닉네임·성별
+// 이메일 → 인증번호 → 비밀번호·닉네임·성별·전화번호
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { signup } from '../api'
@@ -10,9 +10,16 @@ import { member } from '../member'
 const router = useRouter()
 const saved = loadStep('SIGNUP')
 const email = ref(saved?.step === 'done' ? saved.email : '') // 인증을 마친 이메일
-const form = reactive({ nickname: '', password: '', gender: '' })
+const form = reactive({ nickname: '', password: '', gender: '', phone: '' })
 const error = ref('')
 const loading = ref(false)
+
+// 숫자만 남겨 010-1234-5678로 보여줌. 자동 완성이 +82 10...으로 넣어도 010으로 바꿈
+function onPhone(event) {
+  const digits = event.target.value.replace(/\D/g, '').replace(/^82(?=1)/, '0').slice(0, 11)
+  form.phone = [digits.slice(0, 3), digits.slice(3, 7), digits.slice(7)].filter(Boolean).join('-')
+  event.target.value = form.phone
+}
 
 async function submit() {
   error.value = ''
@@ -66,6 +73,11 @@ async function submit() {
             <option value="F">여자</option>
             <option value="M">남자</option>
           </select>
+        </label>
+        <label>
+          전화번호
+          <input :value="form.phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-1234-5678" pattern="010-\d{4}-\d{4}" title="010으로 시작하는 11자리로 입력해주세요" required @input="onPhone" />
+          <span class="sub small">리포트를 카카오톡으로 보내드릴 때 쓸 번호예요. (준비 중)</span>
         </label>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <button class="btn primary" :disabled="loading">{{ loading ? '가입하는 중' : '가입하고 시작하기' }}</button>

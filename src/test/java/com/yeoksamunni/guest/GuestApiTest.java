@@ -64,6 +64,7 @@ class GuestApiTest extends ApiTest {
         assertThat(joined.body().path("id").asLong()).isEqualTo(guestId);
         assertThat(joined.body().path("guest").asBoolean()).isFalse();
         assertThat(guest.sessionCookie()).isNotEqualTo(before);
+        assertThat(jdbc.queryForObject("SELECT phone FROM member WHERE id = ?", String.class, guestId)).isEqualTo("01012345678");
 
         // 다른 기기에서 로그인해도 보임
         Browser other = browser();

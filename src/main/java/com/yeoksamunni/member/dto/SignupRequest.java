@@ -24,4 +24,9 @@ public class SignupRequest {
     @NotBlank(message = "성별을 선택해주세요")
     @Pattern(regexp = "[FM]", message = "성별은 여자, 남자 중 하나여야 합니다")
     private String gender;
+
+    // 하이픈은 있어도 없어도 됨. 저장할 때는 숫자만
+    @NotBlank(message = "전화번호를 입력해주세요")
+    @Pattern(regexp = "010[- ]?\\d{4}[- ]?\\d{4}", message = "전화번호는 010으로 시작하는 11자리로 입력해주세요")
+    private String phone;
 }

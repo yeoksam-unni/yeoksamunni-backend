@@ -6,7 +6,7 @@
 POST /api/auth/email/send        인증번호 보내기 (SIGNUP / PASSWORD_RESET)
 GET  /api/auth/email/status      이 세션에서 보낸 메일의 발송 상태
 POST /api/auth/email/verify      인증번호 확인 → 세션에 인증된 이메일 저장 (30분)
-POST /api/members/signup         회원가입 + 로그인 (인증된 이메일이 세션에 있을 때만)
+POST /api/members/signup         회원가입 + 로그인 (인증된 이메일이 세션에 있을 때만). 전화번호 필수, 응답에는 넣지 않음
 POST /api/members/password/reset 비밀번호 재설정 (위와 같음)
 POST /api/members/guest          둘러보기: 게스트 회원을 만들고 로그인
 POST /api/members/login          로그인 → 세션에 loginMember 저장, JSESSIONID 쿠키 발급

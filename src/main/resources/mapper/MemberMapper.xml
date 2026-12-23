@@ -3,8 +3,8 @@
 <mapper namespace="com.yeoksamunni.member.dao.MemberDao">
 
     <insert id="insert" parameterType="com.yeoksamunni.member.dto.Member" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO member (email, password, nickname, gender)
-        VALUES (#{email}, #{password}, #{nickname}, #{gender})
+        INSERT INTO member (email, password, nickname, gender, phone)
+        VALUES (#{email}, #{password}, #{nickname}, #{gender}, #{phone})
     </insert>
 
     <select id="selectByEmail" parameterType="string" resultType="com.yeoksamunni.member.dto.Member">
@@ -28,7 +28,8 @@
     <!-- 게스트 → 정식 회원. id가 그대로라 리포트와 일정이 이어짐. 0이면 이미 가입했거나 24시간이 지난 게스트 -->
     <update id="convertGuest" parameterType="com.yeoksamunni.member.dto.Member">
         UPDATE member
-        SET email = #{email}, password = #{password}, nickname = #{nickname}, gender = #{gender}, is_guest = 0
+        SET email = #{email}, password = #{password}, nickname = #{nickname}, gender = #{gender},
+            phone = #{phone}, is_guest = 0
         WHERE id = #{id} AND is_guest = 1 AND created_at &gt;= NOW() - INTERVAL 24 HOUR
     </update>
 

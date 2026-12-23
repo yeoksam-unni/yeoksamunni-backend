@@ -31,6 +31,15 @@ PREPARE add_columns FROM @ddl;
 EXECUTE add_columns;
 DEALLOCATE PREPARE add_columns;
 
+-- 카카오톡으로 리포트를 보낼 때 쓸 전화번호. 숫자만 저장. 가입할 때 필수이고, 게스트는 가입할 때 받으므로 NULL
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'phone') = 0,
+    'ALTER TABLE member ADD COLUMN phone VARCHAR(11) NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
 -- 게스트가 AI 기능을 쓴 횟수. feature는 GuestFeature 이름
 CREATE TABLE IF NOT EXISTS guest_usage (
     member_id BIGINT      NOT NULL,

@@ -35,6 +35,7 @@ public class MemberServiceImpl implements MemberService {
         member.setPassword(passwordEncoder.encode(request.getPassword())); // 평문 저장 X
         member.setNickname(request.getNickname());
         member.setGender(request.getGender());
+        member.setPhone(request.getPhone().replaceAll("\\D", ""));
         try {
             member.setId(guestId);
             if (guestId == null || memberDao.convertGuest(member) == 0) {

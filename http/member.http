@@ -17,7 +17,8 @@ Content-Type: application/json
 {
   "password": "password1234",
   "nickname": "기림",
-  "gender": "F"
+  "gender": "F",
+  "phone": "010-1234-5678"
 }
 
 ### 2. 로그인 전 내 정보 (401)
