@@ -113,6 +113,21 @@ if (-not (Test-Path $arcface)) {
   Remove-Item $zip -ErrorAction SilentlyContinue
 }
 
+# 4-2. 챗봇 의미 검색 모델 (multilingual-e5-small, 약 135MB라 git에 없음). 못 받아도 챗봇은 키워드 검색으로 돼요
+$e5 = Join-Path $AI 'models\multilingual-e5-small'
+$e5files = @{ 'model_int8.onnx' = 'onnx/model_qint8_avx512_vnni.onnx'; 'tokenizer.json' = 'tokenizer.json' }
+if (-not (Test-Path (Join-Path $e5 'model_int8.onnx')) -or -not (Test-Path (Join-Path $e5 'tokenizer.json'))) {
+  Write-Host '챗봇 검색 모델을 받아요 (약 135MB, 처음 한 번만)'
+  New-Item -ItemType Directory -Force $e5 | Out-Null
+  try {
+    foreach ($name in $e5files.Keys) {
+      $out = Join-Path $e5 $name
+      Invoke-WebRequest -UseBasicParsing "https://huggingface.co/intfloat/multilingual-e5-small/resolve/main/$($e5files[$name])" -OutFile "$out.tmp"
+      Move-Item -Force "$out.tmp" $out
+    }
+  } catch { Write-Host '챗봇 검색 모델을 받지 못했어요. 챗봇은 키워드 검색으로 답해요.' }
+}
+
 # 5. GMS 키 (.env는 git에 올라가지 않음)
 $envFile = Join-Path $AI '.env'
 if (-not ((Test-Path $envFile) -and (Select-String -Quiet -Pattern '^GMS_KEY=.' $envFile))) {

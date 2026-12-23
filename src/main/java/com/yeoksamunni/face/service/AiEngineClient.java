@@ -96,11 +96,13 @@ public class AiEngineClient {
     }
 
     // history: 직전 대화 [{question, answer}] (오래된 것부터)
-    public AiAnswer ask(String question, Long procedureId, List<Map<String, String>> history) {
+    // report: 이 대화가 붙은 리포트 {pursuit_types, pursuit_line, now_mood, face_shape, edits, recommendations} (없으면 null)
+    public AiAnswer ask(String question, Long procedureId, List<Map<String, String>> history, Map<String, Object> report) {
         Map<String, Object> body = new HashMap<>();
         body.put("question", question);
         body.put("procedure_id", procedureId);
         body.put("history", history);
+        body.put("report", report);
         return post("/rag/ask", body, AiAnswer.class);
     }
 
