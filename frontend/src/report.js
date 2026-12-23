@@ -7,11 +7,12 @@ import { reportPdf } from './pdf'
 // 질문 정리에 실패해도 리포트는 받을 수 있게 하고, 실패했다는 문구를 돌려줌
 export async function downloadReport(report) {
   let questions = report.questions
-  let failed = false
+  let failed = ''
   try {
     questions = await makeQuestions(report.id)
-  } catch {
-    failed = true
+  } catch (e) {
+    failed = e.code === 'AI_DAILY_LIMIT' ? '오늘은 질문을 더 정리할 수 없어서 이전 내용으로 저장했어요.'
+      : '질문을 정리하지 못해서 질문 없이 저장했어요. 잠시 후 다시 받아보세요.'
   }
 
   // 사진은 저장하지 않으므로, 방금 디자인한 리포트일 때만 들어감
@@ -31,5 +32,5 @@ export async function downloadReport(report) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 60000)
 
-  return { questions, message: failed ? '질문을 정리하지 못해서 질문 없이 저장했어요. 잠시 후 다시 받아보세요.' : 'PDF로 저장했어요.' }
+  return { questions, message: failed || 'PDF로 저장했어요.' }
 }

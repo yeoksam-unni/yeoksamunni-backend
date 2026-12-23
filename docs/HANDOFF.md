@@ -176,6 +176,11 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 - **사진 검사**: `PhotoCheck`. JPG·PNG, 가로세로 2048픽셀 이하만 AI 서버로 보냄 (화면이 줄여 보내는 크기. `photo.js`의 `MAX_SIZE`를 키우면 같이 바꿀 것)
 - [ ] AI 서버(`engine_server.py`)에도 픽셀 수·형식 제한 넣기. 지금은 백엔드에서만 막음
 
+## 보안 "중간" 수정 (2026-12-23)
+- **AI 하루 한도**: `usage/DailyLimitInterceptor`. 크레딧을 쓰지 않는 AI 기능을 한 사람(회원·게스트)당 하루 횟수로 막음. 넘으면 429 `AI_DAILY_LIMIT`. 횟수는 `application.yml`의 `yeoksam.daily.limits`, 기록은 `daily_usage`. 서버 오류(5xx)면 돌려주고, 밤 12시에 풀림. 새 AI 기능은 `DailyFeature`에 추가할 것
+- **보안 헤더**: `SecurityHeaderFilter`가 모든 응답에 붙임. 다른 사이트의 스크립트·글꼴·이미지를 새로 쓰면 CSP에도 추가할 것. 개발용 5173에는 붙지 않아서 빌드한 화면에서 확인해야 함. 같은 이유로 `index.html`에 코드를 직접 쓰면 막힘 (`public/theme-init.js`로 뺌)
+- **메일 발송 IP별 한도는 넣지 않기로 함**: 주소별 한도와 하루 전체 300통만 있음. 한 사람이 주소를 바꿔 가며 보내면 그날 인증 메일이 모두 막힐 수 있음
+
 ## 남은 일
 - [x] **수정 후 측정** (PROMPTS 8번): 완료 (2026-12-23, 위 "수정 전후 측정")
 - [x] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: 확인 완료 (2026-12-23, 위 "부위 영역 확인")

@@ -95,6 +95,13 @@ yeoksam:
       fortune: 3
       analyze: 10
       chugumi: 10
+  daily:                          # 크레딧을 쓰지 않는 AI 기능의 하루 한도 (한 사람 기준, DailyFeature)
+    limits:
+      questions: 20               # Claude를 부름
+      fortune: 30
+      analyze: 50
+      chugumi: 50
+      render: 2000                # 강도 막대를 움직일 때마다 한 번이라 넉넉하게
   credit:                         # AI 크레딧
     signup: ${CREDIT_SIGNUP:50}   # 가입하면 한 번 지급 (k6로 잴 때 크게)
     guest: 30                     # 둘러보기를 시작하면 한 번 지급

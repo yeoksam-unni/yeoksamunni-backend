@@ -4,6 +4,7 @@ import com.yeoksamunni.gmskey.GmsKeyStore;
 import com.yeoksamunni.guest.GuestDao;
 import com.yeoksamunni.health.HealthController;
 import com.yeoksamunni.member.dao.MemberDao;
+import com.yeoksamunni.usage.DailyUsageDao;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -24,6 +25,9 @@ class HealthApiTest {
     MemberDao memberDao; // 인터셉터가 씀
     @MockitoBean
     GuestDao guestDao;
+
+    @MockitoBean
+    DailyUsageDao dailyUsageDao;
     @MockitoBean
     GmsKeyStore gmsKeyStore;
 

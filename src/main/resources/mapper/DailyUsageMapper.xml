@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.usage.DailyUsageDao">
+
+    <insert id="createRow">
+        INSERT INTO daily_usage (member_id, feature, used_date) VALUES (#{memberId}, #{feature}, CURDATE())
+        ON DUPLICATE KEY UPDATE used = daily_usage.used
+    </insert>
+
+    <!-- 날짜가 바뀌었으면 1부터 다시 셈. used를 먼저 바꿔야 함 (MySQL은 왼쪽부터 적용) -->
+    <update id="take">
+        UPDATE daily_usage
+        SET used = IF(used_date = CURDATE(), used + 1, 1),
+            used_date = CURDATE()
+        WHERE member_id = #{memberId} AND feature = #{feature}
+          AND (used_date &lt;&gt; CURDATE() OR used &lt; #{limit})
+    </update>
+
+    <update id="refund">
+        UPDATE daily_usage
+        SET used = used - 1
+        WHERE member_id = #{memberId} AND feature = #{feature} AND used_date = CURDATE() AND used &gt; 0
+    </update>
+
+</mapper>

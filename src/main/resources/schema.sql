@@ -58,6 +58,16 @@ CREATE TABLE IF NOT EXISTS guest_usage (
     CONSTRAINT fk_gu_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
+-- 회원과 게스트가 크레딧 없는 AI 기능을 하루에 쓴 횟수. feature는 DailyFeature 이름
+CREATE TABLE IF NOT EXISTS daily_usage (
+    member_id BIGINT      NOT NULL,
+    feature   VARCHAR(20) NOT NULL,
+    used_date DATE        NOT NULL,
+    used      INT         NOT NULL DEFAULT 0,
+    PRIMARY KEY (member_id, feature),
+    CONSTRAINT fk_du_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 로그인 세션 (Spring Session이 정한 구조 그대로. 이름과 컬럼을 바꾸지 말 것)
 CREATE TABLE IF NOT EXISTS SPRING_SESSION (
     PRIMARY_ID            CHAR(36)     NOT NULL,

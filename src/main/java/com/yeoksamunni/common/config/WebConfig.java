@@ -10,6 +10,9 @@ import com.yeoksamunni.guest.GuestProperties;
 import com.yeoksamunni.member.dao.MemberDao;
 import com.yeoksamunni.payment.PaymentProperties;
 import com.yeoksamunni.report.send.ReportSendProperties;
+import com.yeoksamunni.usage.DailyLimitInterceptor;
+import com.yeoksamunni.usage.DailyLimitProperties;
+import com.yeoksamunni.usage.DailyUsageDao;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -23,7 +26,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 @EnableConfigurationProperties({GuestProperties.class, CreditProperties.class, PaymentProperties.class,
-        ReportSendProperties.class})
+        ReportSendProperties.class, DailyLimitProperties.class})
 @RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
 
@@ -45,6 +48,8 @@ public class WebConfig implements WebMvcConfigurer {
     private final MemberDao memberDao;
     private final GuestDao guestDao;
     private final GuestProperties guestProperties;
+    private final DailyUsageDao dailyUsageDao;
+    private final DailyLimitProperties dailyLimitProperties;
     private final GmsKeyStore gmsKeyStore;
 
     @Value("${yeoksam.cors.allowed-origins}")
@@ -68,6 +73,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new LoginInterceptor(memberDao))
                 .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
         registry.addInterceptor(new GuestInterceptor(guestDao, guestProperties))
+                .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
+        registry.addInterceptor(new DailyLimitInterceptor(dailyUsageDao, dailyLimitProperties))
                 .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
         registry.addInterceptor(new GmsKeyInterceptor(gmsKeyStore))
                 .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
