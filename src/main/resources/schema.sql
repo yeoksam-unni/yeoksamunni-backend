@@ -404,3 +404,24 @@ CREATE TABLE IF NOT EXISTS credit_use (
     KEY idx_credit_use_status (status, updated_at),
     CONSTRAINT fk_credit_use_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
+
+-- 충전 주문. 금액과 크레딧은 서버가 정해서 저장하고, 승인할 때 화면이 보낸 금액과 비교함
+CREATE TABLE IF NOT EXISTS payment_order (
+    id                 BIGINT       NOT NULL AUTO_INCREMENT,
+    order_id           VARCHAR(64)  NOT NULL,
+    member_id          BIGINT       NOT NULL,
+    product_code       VARCHAR(20)  NOT NULL,
+    amount             INT          NOT NULL,           -- 원
+    credits            INT          NOT NULL,
+    status             VARCHAR(12)  NOT NULL,           -- READY → CONFIRMING(토스 승인 중이거나 결과를 모름) → DONE / FAILED
+    payment_key        VARCHAR(200) NULL,
+    fail_code          VARCHAR(60)  NULL,
+    fail_message       VARCHAR(200) NULL,
+    confirm_started_at DATETIME     NULL,
+    created_at         DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_payment_order (order_id),
+    UNIQUE KEY uk_payment_key (payment_key),
+    KEY idx_payment_status (status, confirm_started_at),
+    CONSTRAINT fk_payment_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);

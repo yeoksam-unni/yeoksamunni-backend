@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.payment.PaymentDao">
+
+    <sql id="columns">
+        id, order_id, member_id, product_code, amount, credits, status, payment_key, fail_message,
+        COALESCE(confirm_started_at &lt; NOW() - INTERVAL 40 MINUTE, 0) AS expired
+    </sql>
+
+    <insert id="insert" parameterType="com.yeoksamunni.payment.PaymentOrder" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO payment_order (order_id, member_id, product_code, amount, credits, status)
+        VALUES (#{orderId}, #{memberId}, #{productCode}, #{amount}, #{credits}, 'READY')
+    </insert>
+
+    <select id="select" parameterType="string" resultType="com.yeoksamunni.payment.PaymentOrder">
+        SELECT <include refid="columns"/> FROM payment_order WHERE order_id = #{orderId}
+    </select>
+
+    <update id="startConfirm">
+        UPDATE payment_order
+        SET status = 'CONFIRMING', payment_key = #{paymentKey}, confirm_started_at = NOW()
+        WHERE order_id = #{orderId} AND status = 'READY'
+    </update>
+
+    <update id="complete" parameterType="string">
+        UPDATE payment_order SET status = 'DONE' WHERE order_id = #{orderId} AND status = 'CONFIRMING'
+    </update>
+
+    <update id="fail">
+        UPDATE payment_order
+        SET status = 'FAILED', fail_code = LEFT(#{code}, 60), fail_message = LEFT(#{message}, 200)
+        WHERE order_id = #{orderId} AND status = 'CONFIRMING'
+    </update>
+
+    <select id="selectUnknown" resultType="com.yeoksamunni.payment.PaymentOrder">
+        SELECT <include refid="columns"/>
+        FROM payment_order
+        WHERE status = 'CONFIRMING' AND confirm_started_at &lt; NOW() - INTERVAL 1 MINUTE
+        ORDER BY id
+        LIMIT 50
+    </select>
+
+    <delete id="deleteOldReady">
+        DELETE FROM payment_order WHERE status = 'READY' AND created_at &lt; NOW() - INTERVAL 1 DAY
+    </delete>
+
+</mapper>

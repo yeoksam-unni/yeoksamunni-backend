@@ -35,7 +35,7 @@ import static org.assertj.core.api.SoftAssertions.assertSoftly;
 // AiEngineClient까지 진짜로 쓰고 AI 서버만 WireMock으로 대신함. 그래서 AiEngineClient가 가짜인 ApiTest를 상속하지 않음
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:mysql://localhost:3306/${TEST_DB:yeoksam_test}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true",
-        "spring.mail.username=", "spring.mail.password="})
+        "spring.mail.username=", "spring.mail.password=", "yeoksam.toss.client-key=", "yeoksam.toss.secret-key="})
 class ReportConcurrencyApiTest {
 
     private static final int REQUESTS = 20;

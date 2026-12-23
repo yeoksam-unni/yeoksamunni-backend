@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 // 메일과 AI 서버는 가짜
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.datasource.url=jdbc:mysql://localhost:3306/${TEST_DB:yeoksam_test}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true",
-        "spring.mail.username=", "spring.mail.password=", "yeoksam.guest.per-ip-per-hour=1000"})
+        "spring.mail.username=", "spring.mail.password=", "yeoksam.toss.client-key=", "yeoksam.toss.secret-key=", "yeoksam.guest.per-ip-per-hour=1000"})
 public abstract class ApiTest {
 
     protected static final String PASSWORD = "password1234";
