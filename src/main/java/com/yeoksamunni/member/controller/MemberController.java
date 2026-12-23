@@ -3,6 +3,7 @@ package com.yeoksamunni.member.controller;
 import com.yeoksamunni.auth.dto.EmailPurpose;
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
 import com.yeoksamunni.common.session.LoginSession;
+import com.yeoksamunni.gmskey.GmsKeyStore;
 import com.yeoksamunni.member.dto.LoginRequest;
 import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.PasswordResetRequest;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 public class MemberController {
 
     private final MemberService memberService;
+    private final GmsKeyStore gmsKeyStore;     // 로그인이 바뀌면 넣어 둔 키를 지움
 
     // 회원가입 → 바로 로그인된 상태가 됨. 이메일은 요청이 아니라 세션의 인증된 이메일을 씀
     @PostMapping("/signup")
@@ -32,6 +34,7 @@ public class MemberController {
                                                  HttpServletRequest httpRequest) {
         String email = LoginSession.verifiedEmail(httpRequest, EmailPurpose.SIGNUP);
         MemberResponse member = memberService.signup(LoginSession.guestId(httpRequest), email, request);
+        gmsKeyStore.remove(httpRequest.getSession(false));
         LoginSession.login(httpRequest, member);
         return ResponseEntity.status(HttpStatus.CREATED).body(member);
     }
@@ -41,6 +44,7 @@ public class MemberController {
     public ResponseEntity<MemberResponse> login(@Valid @RequestBody LoginRequest request,
                                                 HttpServletRequest httpRequest) {
         MemberResponse member = memberService.login(request);
+        gmsKeyStore.remove(httpRequest.getSession(false));
         LoginSession.login(httpRequest, member);
         return ResponseEntity.ok(member);
     }
@@ -51,6 +55,7 @@ public class MemberController {
                                               HttpServletRequest httpRequest) {
         String email = LoginSession.verifiedEmail(httpRequest, EmailPurpose.PASSWORD_RESET);
         memberService.resetPassword(email, request.password());
+        gmsKeyStore.remove(httpRequest.getSession(false));
         LoginSession.clear(httpRequest);
         return ResponseEntity.noContent().build();
     }
@@ -60,6 +65,7 @@ public class MemberController {
     public ResponseEntity<Void> logout(HttpServletRequest httpRequest) {
         HttpSession session = httpRequest.getSession(false);
         if (session != null) {
+            gmsKeyStore.remove(session);
             session.invalidate();
         }
         return ResponseEntity.noContent().build();
@@ -92,6 +98,7 @@ public class MemberController {
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
             @Valid @RequestBody WithdrawRequest request, HttpSession session) {
         memberService.withdraw(loginMember.getId(), request.password());
+        gmsKeyStore.removeMember(loginMember.getId());
         session.invalidate();
         return ResponseEntity.noContent().build();
     }

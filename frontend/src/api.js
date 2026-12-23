@@ -86,6 +86,11 @@ export const createOrder = (productCode) => request('POST', '/payments/orders', 
 export const getOrder = (orderId) => request('GET', `/payments/orders/${orderId}`)
 export const confirmPayment = (body) => request('POST', '/payments/confirm', body)
 
+// 내 GMS 키 { enabled, masked }. 키 전체는 서버가 다시 보내주지 않음
+export const getGmsKey = () => request('GET', '/members/me/gms-key')
+export const saveGmsKey = (key) => request('PUT', '/members/me/gms-key', { key })
+export const deleteGmsKey = () => request('DELETE', '/members/me/gms-key')
+
 // 시술 일정. month: '2026-12', 없으면 다가오는 일정
 export const getSchedules = (month) => request('GET', '/schedules' + (month ? `?month=${month}` : ''))
 export const createSchedule = (body) => request('POST', '/schedules', body)

@@ -15,6 +15,7 @@ src/main/java/com/yeoksamunni
 ├─ report/        상담 리포트 CRUD (추천·추구미·요약은 AI 결과를 저장)
 ├─ chat/          리포트 챗봇, 피부과에서 물어볼 질문
 ├─ credit/        AI 크레딧 원장, 차감·환불
+├─ gmskey/        내 GMS 키 (메모리에만 보관, 크레딧 대신 사용)
 ├─ payment/       크레딧 충전 (토스 테스트 결제)
 ├─ schedule/      시술 캘린더
 ├─ post/          수다방 게시판과 댓글
@@ -45,6 +46,7 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | GET | /api/members/me | 내 정보 | O |
 | GET, PUT | /api/members/me/phone | 내 전화번호 보기, 바꾸기 {phone} (게스트 불가) | O |
 | POST | /api/members/me/withdraw | 회원 탈퇴 {password}. 기록까지 모두 삭제 (게스트 불가) | O |
+| GET, PUT, DELETE | /api/members/me/gms-key | 내 GMS 키 보기(앞뒤 4자리), 넣기 {key}, 지우기 | O |
 | GET | /api/catalog/regions | 부위 전체 + 부위별 필터 | X |
 | GET | /api/catalog/regions/{regionCode}/filters | 부위별 필터 | X |
 | GET | /api/catalog/filters/{filterCode}/procedures | 필터에 연결된 시술 (가중치·조건) | X |
@@ -107,6 +109,10 @@ JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥
 - 환경변수 `TOSS_CLIENT_KEY`(`test_ck_...`), `TOSS_SECRET_KEY`(`test_sk_...`). 토스 개발자센터 → API 키 → **API 개별 연동 키**. 결제위젯 키(`test_gck_`, `test_gsk_`)는 안 됩니다
 - 로컬은 이 폴더의 `.env`에 두 줄을 직접 넣으면 시작 스크립트가 읽습니다. IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
 - 다른 키를 넣으면 서버가 켜지지 않습니다. 둘 다 비우면 충전만 안 되고 나머지는 됩니다
+
+## 내 GMS 키
+- 사용자가 마이페이지에 본인 GMS 키를 넣으면 크레딧 대신 그 키로 AI를 부릅니다. 키는 서버 메모리에만 있고 DB·로그에 남지 않습니다
+- 기본은 꺼져 있습니다. AI 서버가 `X-GMS-Key` 헤더를 받은 뒤(`docs/AI_BYOK_REQUEST.md`) 환경변수 `OWN_GMS_KEY_ENABLED=true`로 켜세요
 
 ## 아이폰 홈 화면 앱
 - 설치: 사파리로 배포 주소(https)를 열고 공유 → "홈 화면에 추가". 주소창 없이 앱처럼 열립니다

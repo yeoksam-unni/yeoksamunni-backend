@@ -119,15 +119,22 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 - AI나 저장이 실패하면 환불. 다른 문장 보기는 횟수도 같이 돌려줌. 준비된 문장(`fallback`)이면 크레딧만 돌려줌
 - 확인: `ReportCreditApiTest`(상태별), `ReportConcurrencyApiTest`(같은 키 20건 → 차감 1번, 잔액 15에서 20건 → 1건 통과·잔액 5)
 
-### 10번(내 GMS 키)에서 바꿀 곳
-- `CreditPricing.priceOf()`만 `new Price(0, "own-key")`를 돌려주게 하면 차감 0. 원장에 USE 0이 남음
-- **주의**: 리포트 생성은 AI 3개를 `CompletableFuture`의 다른 스레드에서 부름. 거기서는 세션이 안 보여서, `AiEngineClient`가 세션을 직접 읽으면 차감은 0인데 서버 키로 호출됨. 요청 스레드에서 키를 꺼내 넘길 것
-
 ### 아직 확인 못 함, 남은 한계
 - [ ] 실제 토스 테스트 키로 결제창부터 충전까지
 - [ ] 아이폰 홈 화면 앱에서 결제하고 돌아오기 (카드사 앱을 거쳐 사파리로 돌아오는 경우 포함)
 - [ ] 다른 문장 보기는 요청 키가 없어서 재전송하면 다시 차감됨
 - [ ] 리포트와 챗봇은 AI 서버가 준비된 문장으로 답해도 차감됨 (Spring이 구분할 값을 받지 않음)
+
+## 내 GMS 키 (2026-12-23, PROMPTS 10번)
+- **지금은 꺼져 있음** (`OWN_GMS_KEY_ENABLED=false`, 마이페이지에도 안 보임). AI 서버가 `X-GMS-Key`를 읽기 전에 켜면 차감은 0인데 서버 키로 호출되기 때문
+- 키는 서버 메모리에만 둠(`GmsKeyStore`). 세션 값은 MySQL에 저장되므로 세션에는 임의의 번호만 넣음. 로그아웃·다시 로그인·탈퇴·서버 재시작·하루 동안 안 쓰면 사라짐. Spring을 여러 대로 늘리면 바꿔야 함
+- 요청마다 키를 한 번만 정하고(`GmsKeyInterceptor`) 가격(`CreditPricing`, 0과 `own-key`)과 AI 호출(`AiEngineClient`)이 같은 값을 봄. 다른 스레드로 넘길 때는 `CurrentGmsKey.carry()`를 꼭 쓸 것
+- Claude를 부르는 5개 경로에만 헤더를 보냄. 입력할 때는 GMS에 1토큰 요청으로 확인
+- 유출 검사(`OwnGmsKeyApiTest`): DEBUG 로그, 모든 응답, 예외 스택, DB 모든 테이블(세션 BLOB 포함). 일부러 흘리게 바꾸면 실패하는 것도 확인함
+- 남은 것
+  - [ ] 주미님께 [AI_BYOK_REQUEST.md](AI_BYOK_REQUEST.md) 보내기 → 반영되면 `OWN_GMS_KEY_ENABLED=true`
+  - [ ] 진짜 GMS 키로 확인 (틀린 키가 401인 것만 실제 GMS로 확인함)
+  - [ ] 내 키가 중간에 만료되면 AI가 준비된 문장으로 답하고, 사용자에게 따로 알려주지 않음
 
 ## 남은 일
 - [x] **수정 후 측정** (PROMPTS 8번): 완료 (2026-12-23, 위 "수정 전후 측정")

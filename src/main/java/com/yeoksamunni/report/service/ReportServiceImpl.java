@@ -12,6 +12,7 @@ import com.yeoksamunni.face.dto.AiFaceShape;
 import com.yeoksamunni.face.dto.AiMood;
 import com.yeoksamunni.face.dto.AiReport;
 import com.yeoksamunni.face.service.AiEngineClient;
+import com.yeoksamunni.gmskey.CurrentGmsKey;
 import com.yeoksamunni.recommend.dto.Budget;
 import com.yeoksamunni.recommend.dto.EditItem;
 import com.yeoksamunni.report.dao.ReportDao;
@@ -101,10 +102,11 @@ public class ReportServiceImpl implements ReportService {
         Map<String, BigDecimal> edits = toMap(request.edits());
         Budget budget = request.budget() == null ? Budget.EFFECT : request.budget();
 
-        // 1. 얼굴형, 지금 분위기, 추구미를 AI에 동시에 물어봄
+        // 1. 얼굴형, 지금 분위기, 추구미를 AI에 동시에 물어봄. 다른 스레드에서도 내 GMS 키를 쓰도록 carry로 넘김
         CompletableFuture<AiFaceShape.Shape> shapeCall = CompletableFuture.supplyAsync(() -> faceShape(request));
-        CompletableFuture<String> nowMoodCall = CompletableFuture.supplyAsync(() -> nowMood(request));
-        CompletableFuture<AiMood> pursuitCall = CompletableFuture.supplyAsync(() -> aiEngineClient.pursuitMood(edits, null));
+        CompletableFuture<String> nowMoodCall = CompletableFuture.supplyAsync(CurrentGmsKey.carry(() -> nowMood(request)));
+        CompletableFuture<AiMood> pursuitCall = CompletableFuture.supplyAsync(
+                CurrentGmsKey.carry(() -> aiEngineClient.pursuitMood(edits, null)));
         AiFaceShape.Shape shape = join(shapeCall);
         String nowMood = join(nowMoodCall);
         AiMood pursuit = join(pursuitCall);

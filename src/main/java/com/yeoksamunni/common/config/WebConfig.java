@@ -2,6 +2,8 @@ package com.yeoksamunni.common.config;
 
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
 import com.yeoksamunni.credit.CreditProperties;
+import com.yeoksamunni.gmskey.GmsKeyInterceptor;
+import com.yeoksamunni.gmskey.GmsKeyStore;
 import com.yeoksamunni.guest.GuestDao;
 import com.yeoksamunni.guest.GuestInterceptor;
 import com.yeoksamunni.guest.GuestProperties;
@@ -40,6 +42,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final MemberDao memberDao;
     private final GuestDao guestDao;
     private final GuestProperties guestProperties;
+    private final GmsKeyStore gmsKeyStore;
 
     @Value("${yeoksam.cors.allowed-origins}")
     private String[] allowedOrigins;
@@ -62,6 +65,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new LoginInterceptor(memberDao))
                 .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
         registry.addInterceptor(new GuestInterceptor(guestDao, guestProperties))
+                .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
+        registry.addInterceptor(new GmsKeyInterceptor(gmsKeyStore))
                 .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
     }
 }

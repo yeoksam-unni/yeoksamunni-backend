@@ -129,6 +129,8 @@
 - 외부 호출: 토스페이먼츠 결제창(브라우저), 승인·조회 API(Spring). 테스트 키만 됨
 - 담당: 기림
 
+- 내 GMS 키: `/my`에서 입력·삭제, `GET`·`PUT`·`DELETE /api/members/me/gms-key`. 테이블 없음(서버 메모리). 외부 호출은 GMS(키 확인). AI 서버가 헤더를 받을 때까지 꺼 둠
+
 ### 12. 실행·배포·부하테스트
 - 실행: `scripts/start.command`(맥), `scripts/start.bat`·`start.ps1`(윈도우). 상태 확인 `GET /api/health`
 - 배포: `deploy/` (MySQL + AI + Spring + Caddy)

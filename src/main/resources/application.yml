@@ -69,6 +69,10 @@ yeoksam:
   engine:                         # Python AI 서버 (yeoksamunni-AI 레포)
     url: ${ENGINE_URL:http://localhost:8000}
     key: ${ENGINE_KEY:local-dev-key}   # AI 서버의 ENGINE_KEY와 같아야 함
+  gms:                            # 내 GMS 키 (사용자가 본인 키를 넣으면 크레딧 대신 그 키로 AI를 부름)
+    own-key-enabled: ${OWN_GMS_KEY_ENABLED:false}   # AI 서버가 X-GMS-Key를 받은 뒤에 켤 것. 그 전에 켜면 차감은 0인데 서버 키로 호출됨
+    url: https://gms.ssafy.io/gmsapi/api.anthropic.com   # 입력한 키 확인용
+    model: ${GMS_MODEL:claude-opus-5-5}
   email:
     cooldown-seconds: 60          # 같은 메일 재전송 간격
     daily-per-email: 5            # 메일 하나당 하루 발송 수

@@ -2,6 +2,7 @@ package com.yeoksamunni.face.service;
 
 import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.face.dto.*;
+import com.yeoksamunni.gmskey.CurrentGmsKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -73,7 +74,7 @@ public class AiEngineClient {
 
     // 원본 사진이 외부 AI(Claude)로 전송되므로 동의를 받은 뒤에만 호출
     public AiMood nowMood(String image) {
-        return post("/mood/now", Map.of("image", image), AiMood.class);
+        return postLlm("/mood/now", Map.of("image", image), AiMood.class);
     }
 
     // types가 null이면 AI가 편집 내용을 보고 분위기를 정함
@@ -81,7 +82,7 @@ public class AiEngineClient {
         Map<String, Object> body = new HashMap<>();
         body.put("edits", edits);
         body.put("types", types);
-        return post("/mood/pursuit", body, AiMood.class);
+        return postLlm("/mood/pursuit", body, AiMood.class);
     }
 
     public AiReport report(Map<String, BigDecimal> edits, Map<String, BigDecimal> areas, String preference,
@@ -92,7 +93,7 @@ public class AiEngineClient {
         body.put("preference", preference);
         body.put("pursuit", pursuit);
         body.put("face_shape", faceShape);
-        return post("/report", body, AiReport.class);
+        return postLlm("/report", body, AiReport.class);
     }
 
     // history: 직전 대화 [{question, answer}] (오래된 것부터)
@@ -103,12 +104,12 @@ public class AiEngineClient {
         body.put("procedure_id", procedureId);
         body.put("history", history);
         body.put("report", report);
-        return post("/rag/ask", body, AiAnswer.class);
+        return postLlm("/rag/ask", body, AiAnswer.class);
     }
 
     // chat: [{question, status, procedure_ids}]
     public AiQuestions clinicQuestions(List<Map<String, Object>> chat) {
-        return post("/report/questions", Map.of("chat", chat), AiQuestions.class);
+        return postLlm("/report/questions", Map.of("chat", chat), AiQuestions.class);
     }
 
     private <T> T post(String path, Object body, Class<T> type) {
@@ -116,13 +117,27 @@ public class AiEngineClient {
     }
 
     private <T> T post(String path, MediaType contentType, Object body, Class<T> type) {
+        return post(path, contentType, body, type, null);
+    }
+
+    // Claude를 부르는 기능. 내 GMS 키가 있으면 같이 보냄 (키가 필요 없는 분석·보정에는 보내지 않음)
+    private <T> T postLlm(String path, Object body, Class<T> type) {
+        return post(path, MediaType.APPLICATION_JSON, body, type, CurrentGmsKey.get());
+    }
+
+    private <T> T post(String path, MediaType contentType, Object body, Class<T> type, String gmsKey) {
         try {
-            return restClient.post().uri(path).contentType(contentType).body(body).retrieve().body(type);
+            RestClient.RequestBodySpec request = restClient.post().uri(path).contentType(contentType);
+            if (gmsKey != null) {
+                request.header("X-GMS-Key", gmsKey);
+            }
+            return request.body(body).retrieve().body(type);
         } catch (RestClientResponseException e) {
             // 얼굴이 없음(422), 사진을 못 읽음(400), 용량 초과(413)는 AI 서버의 안내 문구를 그대로 보여줌
             int status = e.getStatusCode().value();
             if (status == 400 || status == 413 || status == 422) {
-                throw new AiEngineException(HttpStatus.valueOf(status), detail(e));
+                String detail = detail(e);
+                throw new AiEngineException(HttpStatus.valueOf(status), gmsKey == null ? detail : detail.replace(gmsKey, "***"));
             }
             throw new AiEngineException(HttpStatus.SERVICE_UNAVAILABLE, "AI 서버에서 오류가 났어요. 잠시 후 다시 시도해주세요.");
         } catch (RestClientException e) {

@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getCredit, getLedger, getPhone, getPosts, getReports, getSchedules, logout, updatePhone } from '../api'
 import CreditList from '../components/CreditList.vue'
+import GmsKey from '../components/GmsKey.vue'
 import PhoneInput from '../components/PhoneInput.vue'
 import TabBar from '../components/TabBar.vue'
 import WithdrawDialog from '../components/WithdrawDialog.vue'
@@ -115,6 +116,7 @@ async function onLogout() {
         <div class="title-row"><h2>크레딧</h2><RouterLink class="text accent more" to="/credits">{{ member?.guest ? '전체 내역' : '충전, 전체 내역' }}</RouterLink></div>
         <p class="credit-left">{{ credit.balance }}<span class="sub small"> 남음</span></p>
         <CreditList :entries="ledger" />
+        <GmsKey />
 
         <template v-if="!member?.guest">
           <h2>전화번호</h2>
