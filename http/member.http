@@ -1,15 +1,25 @@
 ### 서버 상태 확인
 GET http://localhost:8080/api/health
 
-### 1. 회원가입 (이미 가입했으면 409)
+### 0. 이메일 인증 건너뛰기 (Spring을 SPRING_PROFILES_ACTIVE=local 로 켰을 때만. 아니면 404)
+# 진짜 흐름: POST /api/auth/email/send {email, purpose} → POST /api/auth/email/verify {email, purpose, code}
+POST http://localhost:8080/api/auth/email/test-verify
+Content-Type: application/json
+
+{
+  "email": "rim@ssafy.com"
+}
+
+### 1. 회원가입 (이메일은 위에서 인증한 것. 이미 가입했으면 409)
 POST http://localhost:8080/api/members/signup
 Content-Type: application/json
 
 {
-  "email": "rim@ssafy.com",
   "password": "password1234",
   "nickname": "기림",
-  "gender": "F"
+  "gender": "F",
+  "phone": "010-1234-5678",
+  "privacyAgreed": true
 }
 
 ### 2. 로그인 전 내 정보 (401)
@@ -35,6 +45,9 @@ Content-Type: application/json
   "email": "rim@ssafy.com",
   "password": "wrong-password"
 }
+
+### 둘러보기 (게스트로 로그인)
+POST http://localhost:8080/api/members/guest
 
 ### 6. 로그아웃 (204)
 POST http://localhost:8080/api/members/logout

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+  <rect width="144" height="144" rx="32" fill="#FCE8EF"/>
+  <!-- ㅇㅅㅇㄴ 얼굴: 눈(ㅇㅇ), 코·입(ㅅ), 턱선(ㄴ) -->
+  <g id="face">
+    <g fill="#F7A9C1"><ellipse cx="54" cy="80" rx="7" ry="4.5"/><ellipse cx="108" cy="80" rx="7" ry="4.5"/></g>
+    <g fill="#C2255C"><circle cx="64" cy="62" r="5.5"/><circle cx="98" cy="62" r="5.5"/></g>
+    <g fill="none" stroke="#C2255C" stroke-linecap="round" stroke-linejoin="round">
+      <path stroke-width="7" d="M 34 28 V 92 Q 34 116 58 116 H 112"/>
+      <path stroke-width="5" d="M 73 87 81 77 89 87"/>
+    </g>
+  </g>
+</svg>

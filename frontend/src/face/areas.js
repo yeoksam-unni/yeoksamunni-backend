@@ -36,15 +36,16 @@ function fitCrop(marks, img) {
 }
 
 // AI가 나눈 이마도 머리선 아래에서 끝나면 윗부분을 올림 (아래 눈썹 쪽은 그대로)
-function liftForehead(area, top, tall) {
-  const ys = area.map((p) => p[1])
+// 앞머리로 이마가 여러 조각이 되기도 해서, 조각마다가 아니라 이마 전체 높이로 판단함
+function liftForehead(pieces, top, tall) {
+  const ys = pieces.flat().map((p) => p[1])
   const min = Math.min(...ys)
-  if (min < top - tall * 0.03) return area // 머리선까지 찾은 것이면 그대로 씀
+  if (min < top - tall * 0.03) return pieces // 머리선까지 찾은 것이면 그대로 씀
   const mid = (min + Math.max(...ys)) / 2
-  return area.map(([x, y]) => {
+  return pieces.map((area) => area.map(([x, y]) => {
     const t = Math.max(0, (mid - y) / (mid - min))
     return [x, y - tall * 0.11 * t * t * (3 - 2 * t)] // 꺾이지 않게 서서히 올림
-  })
+  }))
 }
 
 // aiAreas: AI가 나눈 부위 (readRegions 결과). 없으면 얼굴 점으로 그림
@@ -55,10 +56,8 @@ export function buildFace(marks, img, aiAreas = {}) {
   const areas = {}
   for (const [code, list] of Object.entries(AREAS)) {
     if (aiAreas[code]) {
-      areas[code] = aiAreas[code].map((area) => {
-        const placed = area.map((p) => place(p, img, crop))
-        return code === 'forehead' ? liftForehead(placed, points[10][1], tall) : placed
-      })
+      const placed = aiAreas[code].map((area) => area.map((p) => place(p, img, crop)))
+      areas[code] = code === 'forehead' ? liftForehead(placed, points[10][1], tall) : placed
       continue
     }
     areas[code] = list.map((numbers) => numbers.map((n) => {

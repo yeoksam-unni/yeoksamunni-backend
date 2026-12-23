@@ -143,6 +143,29 @@ if (-not ((Test-Path $envFile) -and (Select-String -Quiet -Pattern '^GMS_KEY=.' 
   Remove-Variable key
 }
 
+# 인증번호를 보낼 Gmail (백엔드 폴더의 .env에 저장. git에 올라가지 않음)
+$mailFile = Join-Path $BE '.env'
+if (-not ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^MAIL_PASSWORD=.' $mailFile))) {
+  Write-Host ''
+  $mail = Read-Host '회원가입 인증 메일을 보낼 Gmail 주소를 입력하고 Enter (나중에 하려면 그냥 Enter)'
+  if ($mail) {
+    $sec = Read-Host 'Gmail 앱 비밀번호 16자리를 붙여넣고 Enter (로그인 비밀번호 아님. 화면에 안 보여요)' -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+    $appPw = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) -replace ' ', ''
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    if ($appPw) {
+      [IO.File]::AppendAllText($mailFile, "MAIL_USERNAME=$mail`nMAIL_PASSWORD=$appPw`n", (New-Object Text.UTF8Encoding $false))
+      Write-Host '저장했어요'
+    }
+    Remove-Variable appPw
+  }
+}
+if ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^MAIL_PASSWORD=.' $mailFile)) {
+  foreach ($line in Get-Content $mailFile -Encoding UTF8) {
+    if ($line -match '^(MAIL_USERNAME|MAIL_PASSWORD)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
+  }
+} else { Write-Host '메일 설정이 없어서 회원가입과 비밀번호 찾기는 안 돼요. 로그인과 둘러보기(게스트)는 돼요' }
+
 # 부위 나누기 기준 파일 (사진이라 git에 없음, 메신저로 받아 AI 폴더에 넣기). 없으면 얼굴 점으로 부위를 그림
 $REF = 'IMG_3096'
 $refFiles = "$REF.jpeg", "$REF.png", 'labelmap.txt' | ForEach-Object { Join-Path $AI $_ }

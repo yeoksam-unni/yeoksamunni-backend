@@ -1,8 +1,16 @@
 server:
   port: 8080
+  forward-headers-strategy: none   # X-Forwarded-For를 믿지 않음. 배포에서만 caddy 주소를 정해서 켬 (deploy/docker-compose.yml)
+  mime-mappings:
+    webmanifest: application/manifest+json   # 홈 화면 앱 정보. 기본 목록에 없어서 직접 넣음
   servlet:
     session:
-      timeout: 60m
+      timeout: 14d             # 마지막으로 쓴 뒤 14일
+      cookie:
+        name: JSESSIONID
+        max-age: 14d           # 없으면 아이폰 홈 화면 앱을 완전히 닫을 때 로그인이 풀림
+        http-only: true
+        same-site: lax         # secure는 https인 배포에서만 켬 (deploy/docker-compose.yml)
 
 spring:
   application:
@@ -17,12 +25,39 @@ spring:
       max-file-size: 15MB
       max-request-size: 16MB
       file-size-threshold: 16MB   # 얼굴 사진을 임시 파일로도 남기지 않고 메모리에서만 처리
+  session:
+    jdbc:
+      initialize-schema: never      # 테이블은 schema.sql이 만듦
+      cleanup-cron: "0 */10 * * * *" # 만료된 세션 정리
+  mail:                       # 인증 코드 발송. 값은 환경변수로만 (Gmail 주소와 앱 비밀번호)
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  task:
+    execution:                # @Async 메일 발송용
+      pool:
+        core-size: 2
+        max-size: 2
+        queue-capacity: 100
   sql:
     init:
       mode: always            # 로컬 개발용: 실행할 때마다 schema.sql 실행 (IF NOT EXISTS라 데이터는 유지)
       schema-locations: classpath:schema.sql
       data-locations: classpath:data.sql   # 매핑표 기초 데이터 (ON DUPLICATE KEY UPDATE라 중복 없음)
       encoding: UTF-8
+
+management:
+  health:
+    mail:
+      enabled: false          # 상태 확인할 때마다 Gmail에 접속하지 않게
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -34,5 +69,19 @@ yeoksam:
   engine:                         # Python AI 서버 (yeoksamunni-AI 레포)
     url: ${ENGINE_URL:http://localhost:8000}
     key: ${ENGINE_KEY:local-dev-key}   # AI 서버의 ENGINE_KEY와 같아야 함
+  email:
+    cooldown-seconds: 60          # 같은 메일 재전송 간격
+    daily-per-email: 5            # 메일 하나당 하루 발송 수
+    daily-total: 300              # 서비스 전체 하루 발송 수 (Gmail 한도는 500)
+  guest:                          # 둘러보기
+    per-ip-per-hour: 30           # 같은 와이파이(교육장 등)에서 여럿이 쓰는 것까지 고려한 값
+    limits:                       # 게스트 한 명이 쓸 수 있는 횟수 (GuestFeature)
+      report: 2
+      pursuit: 3
+      chat: 5
+      questions: 2
+      fortune: 3
+      analyze: 10
+      chugumi: 10
   cors:
     allowed-origins: http://localhost:5173

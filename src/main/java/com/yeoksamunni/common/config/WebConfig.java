@@ -1,7 +1,13 @@
 package com.yeoksamunni.common.config;
 
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
+import com.yeoksamunni.guest.GuestDao;
+import com.yeoksamunni.guest.GuestInterceptor;
+import com.yeoksamunni.guest.GuestProperties;
+import com.yeoksamunni.member.dao.MemberDao;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -11,7 +17,26 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
+@EnableConfigurationProperties(GuestProperties.class)
+@RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
+
+    // 로그인하지 않아도 되는 API
+    private static final String[] PUBLIC = {
+            "/api/health",
+            "/api/auth/**",             // 이메일 인증 코드
+            "/api/members/signup",
+            "/api/members/login",
+            "/api/members/guest",
+            "/api/members/password/reset",
+            "/api/members/logout",
+            "/api/catalog/**",          // 매핑표 조회는 비로그인도 가능
+            "/api/recommendations"      // 저장 없는 추천 미리보기
+    };
+
+    private final MemberDao memberDao;
+    private final GuestDao guestDao;
+    private final GuestProperties guestProperties;
 
     @Value("${yeoksam.cors.allowed-origins}")
     private String[] allowedOrigins;
@@ -31,15 +56,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new LoginInterceptor())
-                .addPathPatterns("/api/**")
-                .excludePathPatterns(
-                        "/api/health",
-                        "/api/members/signup",
-                        "/api/members/login",
-                        "/api/members/logout",
-                        "/api/catalog/**",          // 매핑표 조회는 비로그인도 가능
-                        "/api/recommendations"      // 저장 없는 추천 미리보기
-                );
+        registry.addInterceptor(new LoginInterceptor(memberDao))
+                .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
+        registry.addInterceptor(new GuestInterceptor(guestDao, guestProperties))
+                .addPathPatterns("/api/**").excludePathPatterns(PUBLIC);
     }
 }

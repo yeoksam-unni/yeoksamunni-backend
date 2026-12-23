@@ -1,5 +1,6 @@
 package com.yeoksamunni.member.service;
 
+import com.yeoksamunni.common.exception.ApiException;
 import com.yeoksamunni.common.exception.DuplicateEmailException;
 import com.yeoksamunni.common.exception.LoginFailException;
 import com.yeoksamunni.member.dao.MemberDao;
@@ -8,9 +9,14 @@ import com.yeoksamunni.member.dto.Member;
 import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -21,17 +27,25 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     @Transactional
-    public MemberResponse signup(SignupRequest request) {
-        if (memberDao.countByEmail(request.getEmail()) > 0) {
+    public MemberResponse signup(Long guestId, String verifiedEmail, SignupRequest request) {
+        if (memberDao.countByEmail(verifiedEmail) > 0) {
             throw new DuplicateEmailException();
         }
 
         Member member = new Member();
-        member.setEmail(request.getEmail());
+        member.setEmail(verifiedEmail);
         member.setPassword(passwordEncoder.encode(request.getPassword())); // 평문 저장 X
         member.setNickname(request.getNickname());
         member.setGender(request.getGender());
-        memberDao.insert(member);
+        member.setPhone(digits(request.getPhone()));
+        try {
+            member.setId(guestId);
+            if (guestId == null || memberDao.convertGuest(member) == 0) {
+                memberDao.insert(member);
+            }
+        } catch (DuplicateKeyException e) { // 같은 메일로 동시에 가입한 경우
+            throw new DuplicateEmailException();
+        }
 
         return MemberResponse.from(member);
     }
@@ -46,5 +60,54 @@ public class MemberServiceImpl implements MemberService {
             throw new LoginFailException();
         }
         return MemberResponse.from(member);
+    }
+
+    @Override
+    public String phone(Long memberId) {
+        Member member = memberDao.selectById(memberId);
+        if (member == null || member.isGuest()) {
+            throw memberOnly("전화번호는 가입할 때 입력할 수 있어요");
+        }
+        return member.getPhone();
+    }
+
+    @Override
+    public String changePhone(Long memberId, String phone) {
+        String digits = digits(phone);
+        // 같은 번호로 저장해도 1 (MySQL 드라이버는 바뀐 줄이 아니라 찾은 줄을 셈)
+        if (memberDao.updatePhone(memberId, digits) == 0) {
+            throw memberOnly("전화번호는 가입할 때 입력할 수 있어요");
+        }
+        return digits;
+    }
+
+    @Override
+    @Transactional
+    public void withdraw(Long memberId, String password) {
+        Member member = memberDao.selectById(memberId);
+        if (member == null || member.isGuest()) {
+            throw memberOnly("둘러보기 기록은 로그아웃하면 사라져요");
+        }
+        if (!passwordEncoder.matches(password, member.getPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD", "비밀번호가 맞지 않아요");
+        }
+        memberDao.delete(memberId);
+        memberDao.deleteEmailCodes(member.getEmail());
+        memberDao.deleteSessions(String.valueOf(memberId));
+    }
+
+    private static String digits(String phone) {
+        return phone.replaceAll("\\D", "");
+    }
+
+    private static ApiException memberOnly(String message) {
+        return new ApiException(HttpStatus.FORBIDDEN, "MEMBER_ONLY", message);
+    }
+
+    // 바꾸기 전에 로그인한 세션은 모두 끊김 (LoginInterceptor에서 확인)
+    @Override
+    public void resetPassword(String verifiedEmail, String newPassword) {
+        memberDao.updatePassword(verifiedEmail, passwordEncoder.encode(newPassword),
+                LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS));
     }
 }

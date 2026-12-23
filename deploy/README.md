@@ -46,6 +46,7 @@ nano .env
 chmod 600 .env
 ```
 - `DOMAIN`: 도메인이 없으면 공인 IP의 점을 `-`로 바꿔서 `158-101-1-2.sslip.io`처럼 씁니다. 따로 등록할 필요 없이 그 IP로 연결되고, https 인증서도 받을 수 있습니다.
+- `MAIL_USERNAME`, `MAIL_PASSWORD`: 인증번호를 보낼 Gmail 주소와 앱 비밀번호. 비우면 회원가입과 비밀번호 찾기를 할 수 없습니다.
 - `.env`는 서버에만 둡니다. 채팅, 노션, git에 올리지 마세요.
 
 ## 4. 켜기
@@ -79,4 +80,6 @@ cd ~/yeoksam/yeoksamunni-backend/deploy && docker compose up -d --build
 - **https 접속이 안 됨**: 80, 443이 콘솔과 iptables 양쪽에서 열렸는지, `docker compose logs caddy`에 인증서 오류가 있는지 확인
 - **ai가 healthy가 안 됨**: `docker compose logs ai`. ARM용 mediapipe 설치 오류면 공유해 주세요
 - **리포트 문구가 기본 문장으로만 나옴**: `.env`의 `GMS_KEY`, 서버에서 GMS로 나가는 연결(위 확인 명령)
+- **인증 메일이 안 옴**: `docker compose logs app | grep "메일 발송 실패"`. `MailAuthenticationException`이면 앱 비밀번호, `MailSendException`이면 서버에서 smtp.gmail.com:587로 나가는 연결 확인
+- **`Pool overlaps with other one on this address space`**: 다른 Docker 네트워크와 주소가 겹친 것. `docker-compose.yml`의 `172.30.57`을 다른 값으로 바꾸기 (subnet, ip_range, caddy의 ipv4_address, app의 INTERNALPROXIES 모두 같이)
 - **메모리가 부족함**: `docker stats`로 확인. 서버가 6GB 이하면 스왑을 2GB 추가

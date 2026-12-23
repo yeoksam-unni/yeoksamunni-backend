@@ -9,6 +9,113 @@ CREATE TABLE IF NOT EXISTS member (
     UNIQUE KEY uk_member_email (email)
 );
 
+-- 비밀번호를 바꾼 시각. 이보다 먼저 로그인한 세션은 못 쓰게 함
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'password_changed_at') = 0,
+    'ALTER TABLE member ADD COLUMN password_changed_at DATETIME(3) NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 게스트(둘러보기)는 이메일·비밀번호·성별이 없음. 가입하면 같은 줄을 정식 회원으로 바꿈
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'is_guest') = 0,
+    'ALTER TABLE member
+        MODIFY email    VARCHAR(100) NULL,
+        MODIFY password VARCHAR(100) NULL,
+        MODIFY gender   CHAR(1)      NULL,
+        ADD COLUMN is_guest TINYINT(1) NOT NULL DEFAULT 0',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 카카오톡으로 리포트를 보낼 때 쓸 전화번호. 숫자만 저장. 가입할 때 필수이고, 게스트는 가입할 때 받으므로 NULL
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'phone') = 0,
+    'ALTER TABLE member ADD COLUMN phone VARCHAR(11) NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 가입할 때 개인정보 수집·이용에 동의한 시각
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'privacy_agreed_at') = 0,
+    'ALTER TABLE member ADD COLUMN privacy_agreed_at DATETIME NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 게스트가 AI 기능을 쓴 횟수. feature는 GuestFeature 이름
+CREATE TABLE IF NOT EXISTS guest_usage (
+    member_id BIGINT      NOT NULL,
+    feature   VARCHAR(20) NOT NULL,
+    used      INT         NOT NULL DEFAULT 0,
+    PRIMARY KEY (member_id, feature),
+    CONSTRAINT fk_gu_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
+-- 로그인 세션 (Spring Session이 정한 구조 그대로. 이름과 컬럼을 바꾸지 말 것)
+CREATE TABLE IF NOT EXISTS SPRING_SESSION (
+    PRIMARY_ID            CHAR(36)     NOT NULL,
+    SESSION_ID            CHAR(36)     NOT NULL,
+    CREATION_TIME         BIGINT       NOT NULL,
+    LAST_ACCESS_TIME      BIGINT       NOT NULL,
+    MAX_INACTIVE_INTERVAL INT          NOT NULL,
+    EXPIRY_TIME           BIGINT       NOT NULL,
+    PRINCIPAL_NAME        VARCHAR(100) NULL,
+    CONSTRAINT SPRING_SESSION_PK PRIMARY KEY (PRIMARY_ID),
+    UNIQUE KEY SPRING_SESSION_IX1 (SESSION_ID),
+    KEY SPRING_SESSION_IX2 (EXPIRY_TIME),
+    KEY SPRING_SESSION_IX3 (PRINCIPAL_NAME)
+) ENGINE = InnoDB ROW_FORMAT = DYNAMIC;
+
+CREATE TABLE IF NOT EXISTS SPRING_SESSION_ATTRIBUTES (
+    SESSION_PRIMARY_ID CHAR(36)     NOT NULL,
+    ATTRIBUTE_NAME     VARCHAR(200) NOT NULL,
+    ATTRIBUTE_BYTES    BLOB         NOT NULL,
+    CONSTRAINT SPRING_SESSION_ATTRIBUTES_PK PRIMARY KEY (SESSION_PRIMARY_ID, ATTRIBUTE_NAME),
+    CONSTRAINT SPRING_SESSION_ATTRIBUTES_FK FOREIGN KEY (SESSION_PRIMARY_ID) REFERENCES SPRING_SESSION (PRIMARY_ID) ON DELETE CASCADE
+) ENGINE = InnoDB ROW_FORMAT = DYNAMIC;
+
+-- 이메일 인증 코드. 코드는 BCrypt 해시로만 저장하고 가장 최근 것만 쓸 수 있음
+CREATE TABLE IF NOT EXISTS email_verification (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    email       VARCHAR(100) NOT NULL,
+    purpose     VARCHAR(20)  NOT NULL,                 -- SIGNUP / PASSWORD_RESET
+    code_hash   VARCHAR(100) NOT NULL,
+    expires_at  DATETIME     NOT NULL,                 -- 만든 뒤 10분
+    attempts    INT          NOT NULL DEFAULT 0,       -- 5가 되면 못 씀
+    used_at     DATETIME     NULL,
+    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_ev_email (email, purpose, id),
+    KEY idx_ev_created (created_at)
+);
+
+-- 발송 상태: PENDING(보내는 중) / SENT / FAILED. 화면이 GET /api/auth/email/status 로 확인
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'email_verification' AND column_name = 'send_status') = 0,
+    'ALTER TABLE email_verification
+        ADD COLUMN send_status VARCHAR(10) NOT NULL DEFAULT ''PENDING'',
+        ADD COLUMN sent_at     DATETIME    NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 메일 발송 한도. 한 줄을 조건부 UPDATE 해서 동시에 눌러도 한도를 넘지 않음. email이 '*'인 줄은 서비스 전체
+CREATE TABLE IF NOT EXISTS email_send_limit (
+    email        VARCHAR(100) NOT NULL,
+    sent_date    DATE         NOT NULL,
+    sent_count   INT          NOT NULL DEFAULT 0,
+    last_sent_at DATETIME     NULL,
+    PRIMARY KEY (email)
+);
+
 -- =========================================================
 -- 매핑표 (부위 → 편집 필터 → 시술). 데이터는 data.sql
 -- =========================================================

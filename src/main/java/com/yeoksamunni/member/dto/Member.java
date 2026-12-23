@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Getter
 @Setter
 @NoArgsConstructor
-@ToString(exclude = "password")
+@ToString(exclude = {"password", "phone"})
 public class Member {
     private Long id;
     private String email;
@@ -18,4 +18,6 @@ public class Member {
     private String nickname;
     private LocalDateTime createdAt;
     private String gender;
+    private String phone;       // 숫자만. 게스트는 없음
+    private boolean guest;
 }

@@ -39,7 +39,7 @@ const shapes = computed(() => regions.value
 
 onMounted(async () => {
   try {
-    if (!image.value) setImage(await loadImage('/portrait.jpg')) // 사진을 올리기 전 예시 얼굴
+    if (!image.value) setImage(await loadImage('/opening/15.jpg')) // 사진을 올리기 전 예시 얼굴
     await loadRegions()
   } catch (e) {
     error.value = e.message

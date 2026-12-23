@@ -3,8 +3,8 @@
 <mapper namespace="com.yeoksamunni.member.dao.MemberDao">
 
     <insert id="insert" parameterType="com.yeoksamunni.member.dto.Member" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO member (email, password, nickname, gender)
-        VALUES (#{email}, #{password}, #{nickname}, #{gender})
+        INSERT INTO member (email, password, nickname, gender, phone, privacy_agreed_at)
+        VALUES (#{email}, #{password}, #{nickname}, #{gender}, #{phone}, NOW())
     </insert>
 
     <select id="selectByEmail" parameterType="string" resultType="com.yeoksamunni.member.dto.Member">
@@ -14,7 +14,7 @@
     </select>
 
     <select id="selectById" parameterType="long" resultType="com.yeoksamunni.member.dto.Member">
-        SELECT id, email, password, nickname, gender, created_at
+        SELECT id, email, password, nickname, gender, phone, is_guest AS guest, created_at
         FROM member
         WHERE id = #{id}
     </select>
@@ -23,6 +23,46 @@
         SELECT COUNT(*)
         FROM member
         WHERE email = #{email}
+    </select>
+
+    <!-- 게스트 → 정식 회원. id가 그대로라 리포트와 일정이 이어짐. 0이면 이미 가입했거나 24시간이 지난 게스트 -->
+    <update id="convertGuest" parameterType="com.yeoksamunni.member.dto.Member">
+        UPDATE member
+        SET email = #{email}, password = #{password}, nickname = #{nickname}, gender = #{gender},
+            phone = #{phone}, privacy_agreed_at = NOW(), is_guest = 0
+        WHERE id = #{id} AND is_guest = 1 AND created_at &gt;= NOW() - INTERVAL 24 HOUR
+    </update>
+
+    <update id="updatePassword">
+        UPDATE member
+        SET password = #{password}, password_changed_at = #{changedAt}
+        WHERE email = #{email}
+    </update>
+
+    <update id="updatePhone">
+        UPDATE member
+        SET phone = #{phone}
+        WHERE id = #{id} AND is_guest = 0
+    </update>
+
+    <delete id="delete" parameterType="long">
+        DELETE FROM member WHERE id = #{id} AND is_guest = 0
+    </delete>
+
+    <delete id="deleteEmailCodes" parameterType="string">
+        DELETE FROM email_verification WHERE email = #{email}
+    </delete>
+
+    <delete id="deleteSessions" parameterType="string">
+        DELETE FROM SPRING_SESSION WHERE PRINCIPAL_NAME = #{principal}
+    </delete>
+
+    <!-- 로그인이 필요한 요청마다 확인 -->
+    <select id="selectLoginState" parameterType="long" resultType="com.yeoksamunni.member.dto.LoginState">
+        SELECT password_changed_at, is_guest AS guest,
+               is_guest = 1 AND created_at &lt; NOW() - INTERVAL 24 HOUR AS guest_expired
+        FROM member
+        WHERE id = #{id}
     </select>
 
 </mapper>

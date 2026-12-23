@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { session } from './api'
 import { setImage } from './design'
 import { seenGuide } from './guide'
-import { checkLogin, member } from './member'
+import { checkLogin, joinMessage, member } from './member'
 import CalendarView from './views/CalendarView.vue'
 import ChatView from './views/ChatView.vue'
 import DesignView from './views/DesignView.vue'
@@ -11,6 +11,8 @@ import GuideView from './views/GuideView.vue'
 import HomeView from './views/HomeView.vue'
 import LoginView from './views/LoginView.vue'
 import MyView from './views/MyView.vue'
+import OpeningView from './views/OpeningView.vue'
+import PasswordView from './views/PasswordView.vue'
 import PostEditView from './views/PostEditView.vue'
 import PostsView from './views/PostsView.vue'
 import PostView from './views/PostView.vue'
@@ -22,8 +24,10 @@ const router = createRouter({
   // 주소가 /#/login 형태. Spring static에 넣어도 추가 설정 없이 새로고침이 됨
   history: createWebHashHistory(),
   routes: [
+    { path: '/opening', component: OpeningView, meta: { guest: true } },
     { path: '/login', component: LoginView, meta: { guest: true } },
     { path: '/signup', component: SignupView, meta: { guest: true } },
+    { path: '/password', component: PasswordView, meta: { guest: true } },
 
     { path: '/', component: HomeView },
     { path: '/my', component: MyView },
@@ -39,26 +43,33 @@ const router = createRouter({
 
     // 수다방
     { path: '/posts', component: PostsView },
-    { path: '/posts/new', component: PostEditView },
+    { path: '/posts/new', component: PostEditView, meta: { memberOnly: true } },
     { path: '/posts/:id(\\d+)', component: PostView, props: true },
-    { path: '/posts/:id(\\d+)/edit', component: PostEditView, props: true },
+    { path: '/posts/:id(\\d+)/edit', component: PostEditView, props: true, meta: { memberOnly: true } },
 
     { path: '/:any(.*)*', redirect: '/' },
   ],
 })
 
-// guest 화면(로그인, 회원가입)이 아니면 로그인이 필요함
-router.beforeEach(async (to) => {
+// guest 화면(오프닝, 로그인, 회원가입)이 아니면 로그인이 필요함
+router.beforeEach(async (to, from) => {
   await checkLogin()
-  if (!to.meta.guest && !member.value) return '/login'
-  if (to.meta.guest && member.value) return '/'
+  if (!to.meta.guest && !member.value) return '/opening'
+  // 둘러보기 중에는 가입·로그인 화면에 갈 수 있음
+  if (to.meta.guest && member.value && (!member.value.guest || to.path === '/opening')) return '/'
+  if (to.meta.memberOnly && member.value.guest) {
+    joinMessage.value = '수다방 글과 댓글은 가입하면 쓸 수 있어요.'
+    return from.matched.length ? false : '/posts'
+  }
 })
 
-export function goLogin() {
+// path: 탈퇴한 뒤에는 '/opening'
+export function goLogin(path = '/login') {
   member.value = null
   setImage(null) // 다음 사람에게 내 사진이 보이지 않게
-  router.push('/login')
+  router.push(path)
 }
-session.onExpired = goLogin
+session.onExpired = () => goLogin()
+session.onJoinNeeded = (message) => { joinMessage.value = message }
 
 export default router

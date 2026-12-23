@@ -22,4 +22,3 @@ Thumbs.db
 .env.*
 !.env.example
 application-secret.yml
-frontend/public/portrait.jpg

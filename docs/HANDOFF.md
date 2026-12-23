@@ -1,6 +1,6 @@
 # 작업 인계 (2026-12-22 기준)
 
-Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 새 세션에서 "docs/HANDOFF.md 읽고 이어서 하자"로 시작.
+Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면·API·테이블·담당은 [FEATURES.md](FEATURES.md). 새 세션에서 "docs/HANDOFF.md 읽고 이어서 하자"로 시작.
 
 ## 프로젝트
 - 역삼언니: 얼굴 사진 보정 → 시술 추천 → 상담 리포트(PDF) → 챗봇, 수다방·캘린더·관상
@@ -26,8 +26,61 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 새 세션에서
 3. **start.command**: MySQL 감지를 `lsof` → 포트 접속(`nc`)으로 변경 (설치판 MySQL은 다른 사용자로 돌아서 lsof로 안 보였음)
 - 위 1~3은 컴파일·실행 확인 전. `./mvnw test`, 화면에서 일정 추가/수정으로 확인 필요
 
+## 이메일 인증 + 게스트 (2026-12-23, PROMPTS 3번)
+구조는 [AUTH.md](AUTH.md), 설정은 README. `ReportServiceImpl`은 건드리지 않음.
+- 이메일 6자리 인증번호로 회원가입·비밀번호 찾기, 둘러보기(게스트)와 회원 전환, 세션 MySQL 저장(14일)
+- k6를 돌릴 때는 `SPRING_PROFILES_ACTIVE=local`을 붙여서 Spring을 켜야 함 (`tools/README.md`). 수정 전과 같은 결과(20개 저장, AI 80번) 확인
+- `./mvnw test`에 켜져 있는 MySQL이 필요해짐 (`yeoksam_test` DB를 만들어 씀)
+- 인증 메일 발송 상태(PENDING/SENT/FAILED)를 기록하고 화면에 보여줌. 가짜 메일 서버로 실패 → 다시 보내기 → 가입까지 확인
+- **아직 확인 못 함**
+  - [ ] 실제 Gmail 발송: `MAIL_USERNAME`, `MAIL_PASSWORD`를 넣고 가입해 보기. 스팸함으로 가는지도
+  - [ ] 아이폰 홈 화면 앱에서 인증번호 입력, 앱을 닫았다 열었을 때 로그인 유지
+  - [ ] 배포(Docker)에서 caddy 고정 IP와 접속자 IP. 게스트를 만들고 IP별로 따로 세는지
+  - [ ] 윈도우 `start.ps1`의 Gmail 입력 부분 (맥 `start.command`는 확인함)
+- 처음 켤 때 `schema.sql`이 `member`를 자동 변경하고, 예전 로그인은 한 번 풀림
+
+## 아이폰 홈 화면 앱 (2026-12-23, PROMPTS 4번)
+- manifest, 아이콘(`icon.svg` → PNG 5개), 아이폰용 메타 태그 추가. 설치 방법은 README
+- 아래 안전 영역: 탭바·하단 버튼·오프닝·카메라는 이미 있었고, 로그인·가입·비밀번호 화면만 추가
+- 폰 크기에서 바탕색을 앱과 같게 맞춤 (열 때 색이 바뀌지 않게). 오프닝 코드는 그대로
+- Spring이 `.webmanifest`를 `application/manifest+json`으로 보내도록 `application.yml`에 추가
+- 크롬에서 아이폰 크기(393×793, 375×647)로 오프닝과 로그인 화면만 확인함
+- **아이폰에서 확인할 것** (이 맥에는 Xcode가 없어 시뮬레이터로도 못 봄)
+  - [ ] 홈 화면에 추가했을 때 아이콘·이름, 첫 실행 오프닝, 탭바 아래 여백
+  - [ ] 상단 상태 표시줄 색 (`theme_color` 진분홍이 어떻게 보이는지)
+  - [ ] 홈 화면 앱에서 리포트 PDF 받기 (`a[download]` 방식이라 사파리와 다르게 동작할 수 있음)
+
+## 회원가입 전화번호 (2026-12-23)
+- 카카오톡 리포트 전송(PROMPTS 12번)에 쓰려고 가입할 때 필수로 받음. `member.phone`에 숫자만 저장, 응답·로그에는 넣지 않음
+- 게스트는 NULL이고 가입할 때 입력. 전화번호 추가 전에 가입한 회원은 고려하지 않음(NULL)
+- **문자 인증은 하지 않기로 함.** 대신 가입 버튼을 누르면 번호 확인 창을 보여줌(`PhoneConfirm.vue`). 마이페이지에서 확인·수정
+- 개인정보 수집·이용 동의(필수), 동의 시각은 `member.privacy_agreed_at`
+- **회원 탈퇴**: 마이페이지 맨 아래. 비밀번호 확인 후 회원·리포트·일정·글·댓글·인증번호·모든 기기의 세션을 바로 삭제. 내 글에 달린 남의 댓글도 지워짐
+  - 메일 발송 횟수(`email_send_limit`의 이메일)는 한도를 피해 가입·탈퇴를 반복하지 못하게 남기고, 이틀 안에 자동 정리됨
+  - 회원과 연결된 표를 새로 만들면 `ON DELETE CASCADE`를 꼭 붙일 것 (12번 리포트 임시 파일도 탈퇴할 때 삭제)
+- 암호화 저장과 중복 번호 제한은 아직 없음 (12번에서 정하기)
+
+## 부위 영역 확인 (2026-12-23, PROMPTS 5번)
+- 형식: AI `/analyze`의 `regions`는 `image`와 같은 크기의 RGB PNG(base64), `labels`는 `{ 이름: [r, g, b] }`(background 제외). 기준 파일이 없으면 `null`, `{}`
+- Spring은 바이트 그대로 넘김 (예시 얼굴 7장에서 AI 직접 응답과 같음)
+- 라벨과 `region.code`: `mouth`→`lips`, `chin`→`jaw`, 나머지 6개는 같은 이름. `face`(얼굴 전체)는 AI가 보내지 않아 항상 얼굴 점으로 만들고 버튼으로만 고름
+- 외곽선·클릭 판정·브러시 마스크가 모두 `face.areas` 하나를 씀. regions가 없으면 9개 부위 모두 얼굴 점으로 대체
+- **고친 것**: 앞머리로 이마가 여러 조각일 때 조각마다 위로 늘어나 머리카락까지 칠해지던 문제 (`areas.js`의 `liftForehead`, 이마 전체 높이로 판단)
+- AI 레포에 요청할 변경 없음
+- 실제 사진으로 확인: `localhost:8000/health`가 `regions: true`인지 보고 → 얼굴 디자인에서 사진 올리고 "눌러서 부위 나누기" → 부위를 하나씩 눌러 색칠된 곳 확인. 앞머리 있는 사진, 이마를 드러낸 사진, 살짝 돌린 얼굴로. 대체 동작은 AI 폴더의 `IMG_3096.*`, `labelmap.txt`, `reference_masks`를 잠시 다른 곳으로 옮기고 AI 서버를 다시 켜서 확인
+- 아직 안 본 것: 아이폰 사파리, 고개를 많이 돌린 사진
+
+## 수정 전 측정 (2026-12-23 완료, `tools/README.md` 방식)
+| 시나리오 | 결과 |
+| --- | --- |
+| 같은 리포트 생성 20건 동시 | 20개 저장, AI 호출 80번 |
+| 다른 문장 보기(한도 3) 20건 동시 | 20건 모두 통과, DB 남은 횟수 2 (갱신 손실) |
+| 지금 분위기(`/mood/now`) 실패 | 리포트 전체 503, 저장 0 |
+
 ## 남은 일
-- [ ] **portrait.jpg**: 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
+- [ ] **리포트 재시도 한도·멱등성·지금 분위기 실패 처리** (`ReportServiceImpl`): **기림이 직접 구현 예정. 건드리지 말 것.** 구현 후 위와 같은 조건으로 다시 측정
+- [x] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: 확인 완료 (2026-12-23, 위 "부위 영역 확인")
+- [ ] **portrait.jpg** (배포 전에 꼭): git에 없어서 새로 받은 환경에서는 `npm run build`가 실패함(`HomeView.vue`가 가져옴). 배포 서버에서 이미지도 못 만듦. 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
 - [ ] **data.sql 근거**: 노션 "Data- 포토샵 매핑표 / 시술 정리 > DB 참고용"(주미) 그대로. 그 표의 "원문" 출처가 없음 → 주미님께 확인, 주석에 출처·조사 날짜, 화면에 "일반적인 범위, 병원·개인마다 다름" 안내
 - [x] **부위 영역**: AI 응답의 regions(부위 그림)·labels(labelmap.txt 색 표)를 `frontend/src/face/regions.js`가 읽어서 씀. 라벨 `mouth`→`lips`, `chin`→`jaw`. AI 폴더에 `IMG_3096.jpeg`, `IMG_3096.png`, `labelmap.txt`가 있으면 시작 스크립트가 켬 (`localhost:8000/health`의 `regions: true`). 없으면 예전처럼 `areas.js`(얼굴 점 묶음)로 그림
 - [ ] **배포에서 부위 영역**: 기준 사진이 이미지에 안 들어가서(`ai.Dockerfile.dockerignore`) 배포에서는 아직 얼굴 점 방식. 서버에 파일을 따로 올려 volume으로 연결할지 정하기
@@ -35,7 +88,7 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 새 세션에서
 - [ ] **GMS 실제 문구 확인**: 리포트 요약·챗봇이 기본 문장이 아닌지. 오라클(오사카) 서버에서 GMS 연결되는지
 - [ ] **오라클 배포**: 홈 리전 오사카(ap-osaka-1), Ampere A1(Always Free 표시 확인). 서버 생기면 `deploy/README.md` 순서대로. 포트는 콘솔 Security List + 서버 iptables 둘 다
 - [ ] **QR로 폰 사진 올리기**: PC가 5분짜리 일회용 코드 생성 → QR(`https://주소/#/upload/코드`) → 폰이 로그인 없이 업로드(메모리, 짧은 TTL) → PC가 폴링해서 가져가고 서버는 삭제. https 배포 후
-- [ ] **비밀번호 찾기**: spring-boot-starter-mail(Gmail 앱 비밀번호, 환경변수), `password_reset`(member_id, token_hash, expires_at 30분, used_at), `POST /api/members/password/forgot`(항상 같은 응답), `POST /api/members/password/reset`, 화면 2개
+- [x] **비밀번호 찾기**: 이메일 인증번호로 구현 (2026-12-23)
 - [ ] JWT는 시연 전에는 안 하기로(세션 유지). 바꿀 때는 `docs/AUTH.md`
 - [ ] 협업 규칙: main 보호 + feature 브랜치 + PR, AI 응답 형식 바뀌면 미리 공유
 
