@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -45,7 +46,7 @@ public class TossClient {
         this.restClient = RestClient.builder()
                 .baseUrl(url)
                 .defaultHeaders(headers -> headers.setBasicAuth(secret, ""))     // 시크릿 키 뒤에 ':'만 붙이는 방식
-                .requestFactory(factory)
+                .requestFactory(new BufferingClientHttpRequestFactory(factory))     // 본문 길이(Content-Length)를 붙여서 보냄
                 .build();
     }
 

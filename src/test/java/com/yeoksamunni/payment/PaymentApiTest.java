@@ -104,6 +104,7 @@ class PaymentApiTest extends ApiTest {
         assertThat(balance()).isEqualTo(100);
         toss.verify(postRequestedFor(urlEqualTo(CONFIRM))
                 .withBasicAuth(new com.github.tomakehurst.wiremock.client.BasicCredentials("test_sk_FAKE", ""))
+                .withHeader("Content-Length", matching("\\d+"))
                 .withHeader("Idempotency-Key", equalTo(orderId)));
     }
 
