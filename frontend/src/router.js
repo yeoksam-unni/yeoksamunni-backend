@@ -11,6 +11,7 @@ import GuideView from './views/GuideView.vue'
 import HomeView from './views/HomeView.vue'
 import LoginView from './views/LoginView.vue'
 import MyView from './views/MyView.vue'
+import OpeningView from './views/OpeningView.vue'
 import PostEditView from './views/PostEditView.vue'
 import PostsView from './views/PostsView.vue'
 import PostView from './views/PostView.vue'
@@ -22,6 +23,7 @@ const router = createRouter({
   // 주소가 /#/login 형태. Spring static에 넣어도 추가 설정 없이 새로고침이 됨
   history: createWebHashHistory(),
   routes: [
+    { path: '/opening', component: OpeningView, meta: { guest: true } },
     { path: '/login', component: LoginView, meta: { guest: true } },
     { path: '/signup', component: SignupView, meta: { guest: true } },
 
@@ -47,10 +49,10 @@ const router = createRouter({
   ],
 })
 
-// guest 화면(로그인, 회원가입)이 아니면 로그인이 필요함
+// guest 화면(오프닝, 로그인, 회원가입)이 아니면 로그인이 필요함
 router.beforeEach(async (to) => {
   await checkLogin()
-  if (!to.meta.guest && !member.value) return '/login'
+  if (!to.meta.guest && !member.value) return '/opening'
   if (to.meta.guest && member.value) return '/'
 })
 
