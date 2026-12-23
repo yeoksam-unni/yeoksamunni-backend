@@ -1,6 +1,6 @@
 # 작업 인계 (2026-12-22 기준)
 
-Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 새 세션에서 "docs/HANDOFF.md 읽고 이어서 하자"로 시작.
+Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면·API·테이블·담당은 [FEATURES.md](FEATURES.md). 새 세션에서 "docs/HANDOFF.md 읽고 이어서 하자"로 시작.
 
 ## 프로젝트
 - 역삼언니: 얼굴 사진 보정 → 시술 추천 → 상담 리포트(PDF) → 챗봇, 수다방·캘린더·관상
@@ -26,7 +26,17 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 새 세션에서
 3. **start.command**: MySQL 감지를 `lsof` → 포트 접속(`nc`)으로 변경 (설치판 MySQL은 다른 사용자로 돌아서 lsof로 안 보였음)
 - 위 1~3은 컴파일·실행 확인 전. `./mvnw test`, 화면에서 일정 추가/수정으로 확인 필요
 
+## 수정 전 측정 (2026-12-23 완료, `tools/README.md` 방식)
+| 시나리오 | 결과 |
+| --- | --- |
+| 같은 리포트 생성 20건 동시 | 20개 저장, AI 호출 80번 |
+| 다른 문장 보기(한도 3) 20건 동시 | 20건 모두 통과, DB 남은 횟수 2 (갱신 손실) |
+| 지금 분위기(`/mood/now`) 실패 | 리포트 전체 503, 저장 0 |
+
 ## 남은 일
+- [ ] **리포트 재시도 한도·멱등성·지금 분위기 실패 처리** (`ReportServiceImpl`): **기림이 직접 구현 예정. 건드리지 말 것.** 구현 후 위와 같은 조건으로 다시 측정
+- [ ] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: AI 레포에 부위 기준 파일이 들어와 region masks가 켜짐
+  - 코드 확인(2026-12-23): `detect.js` → `regions.js` → `buildFace`로 이미 연결되어 있고(`9e8c835`), `areas.js`의 얼굴 점은 AI가 보내지 않은 부위에만 씀. 기준 파일은 AI 레포 폴더(로컬)에만 있고 git에는 없음. 더 바꿀 범위가 있는지 확인 필요
 - [ ] **portrait.jpg**: 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
 - [ ] **data.sql 근거**: 노션 "Data- 포토샵 매핑표 / 시술 정리 > DB 참고용"(주미) 그대로. 그 표의 "원문" 출처가 없음 → 주미님께 확인, 주석에 출처·조사 날짜, 화면에 "일반적인 범위, 병원·개인마다 다름" 안내
 - [x] **부위 영역**: AI 응답의 regions(부위 그림)·labels(labelmap.txt 색 표)를 `frontend/src/face/regions.js`가 읽어서 씀. 라벨 `mouth`→`lips`, `chin`→`jaw`. AI 폴더에 `IMG_3096.jpeg`, `IMG_3096.png`, `labelmap.txt`가 있으면 시작 스크립트가 켬 (`localhost:8000/health`의 `regions: true`). 없으면 예전처럼 `areas.js`(얼굴 점 묶음)로 그림
