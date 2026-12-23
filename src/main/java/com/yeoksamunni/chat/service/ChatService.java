@@ -4,6 +4,8 @@ import com.yeoksamunni.chat.dao.ChatDao;
 import com.yeoksamunni.chat.dto.ChatMessage;
 import com.yeoksamunni.chat.dto.ChatResponse;
 import com.yeoksamunni.common.exception.NotFoundException;
+import com.yeoksamunni.credit.CreditFeature;
+import com.yeoksamunni.credit.CreditService;
 import com.yeoksamunni.face.dto.AiAnswer;
 import com.yeoksamunni.face.service.AiEngineClient;
 import com.yeoksamunni.report.dao.ReportDao;
@@ -33,14 +35,27 @@ public class ChatService {
     private final AiEngineClient aiEngineClient;
     private final ReportService reportService;
     private final TransactionTemplate transaction;
+    private final CreditService creditService;
 
     public List<ChatResponse> getMessages(Long memberId, Long reportId) {
         checkMine(memberId, reportId);
         return chatDao.selectByReport(reportId).stream().map(ChatResponse::from).toList();
     }
 
-    public ChatResponse ask(Long memberId, Long reportId, String question) {
+    // requestKey: 같은 키로 다시 보내면 AI를 부르거나 차감하지 않고 저장된 답을 돌려줌 (없어도 됨)
+    public ChatResponse ask(Long memberId, Long reportId, String requestKey, String question) {
         ReportDetailResponse report = reportService.getReport(memberId, reportId);     // 본인 리포트가 아니면 404
+        String key = requestKey == null || requestKey.isBlank() ? null : requestKey.strip();
+        ChatMessage saved = key == null ? null : chatDao.selectByRequestKey(reportId, key);
+        if (saved != null) {
+            return ChatResponse.from(saved);
+        }
+        // 답을 저장하지 못해도 환불되도록 저장까지 묶음
+        return creditService.use(memberId, CreditFeature.CHAT, key, () -> answer(report, key, question));
+    }
+
+    private ChatResponse answer(ReportDetailResponse report, String requestKey, String question) {
+        Long reportId = report.id();
         List<ChatMessage> past = chatDao.selectByReport(reportId);
 
         // "그럼 3회는?"처럼 이어지는 질문을 이해하도록 최근 대화 2개와 직전 시술을 같이 보냄
@@ -55,6 +70,7 @@ public class ChatService {
 
         ChatMessage message = new ChatMessage();
         message.setReportId(reportId);
+        message.setRequestKey(requestKey);
         message.setQuestion(ai.maskedQuestion());       // 전화번호 등을 가린 질문만 저장
         message.setAnswer(ai.answer());
         message.setStatus(ai.status());

@@ -28,13 +28,14 @@ public class ChatController {
         return chatService.getMessages(loginMember.getId(), reportId);
     }
 
-    // 질문하기
+    // 질문하기 (크레딧 차감). 같은 Idempotency-Key로 다시 오면 저장된 답을 돌려줌
     @PostMapping("/chat")
     public ChatResponse ask(
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
             @PathVariable Long reportId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String requestKey,
             @Valid @RequestBody ChatRequest request) {
-        return chatService.ask(loginMember.getId(), reportId, request.question());
+        return chatService.ask(loginMember.getId(), reportId, requestKey, request.question());
     }
 
     // 피부과에서 물어볼 질문 만들기 (최종 리포트를 받기 직전에 호출)

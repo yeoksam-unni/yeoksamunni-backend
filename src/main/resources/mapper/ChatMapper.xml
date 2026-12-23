@@ -3,8 +3,8 @@
 <mapper namespace="com.yeoksamunni.chat.dao.ChatDao">
 
     <insert id="insert" parameterType="com.yeoksamunni.chat.dto.ChatMessage" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO chat_message (report_id, question, answer, status, procedure_ids, sources)
-        VALUES (#{reportId}, #{question}, #{answer}, #{status}, #{procedureIds}, #{sources})
+        INSERT INTO chat_message (report_id, request_key, question, answer, status, procedure_ids, sources)
+        VALUES (#{reportId}, #{requestKey}, #{question}, #{answer}, #{status}, #{procedureIds}, #{sources})
     </insert>
 
     <select id="selectByReport" parameterType="long" resultType="com.yeoksamunni.chat.dto.ChatMessage">
@@ -12,6 +12,12 @@
         FROM chat_message
         WHERE report_id = #{reportId}
         ORDER BY id
+    </select>
+
+    <select id="selectByRequestKey" resultType="com.yeoksamunni.chat.dto.ChatMessage">
+        SELECT id, report_id, question, answer, status, procedure_ids, sources, created_at
+        FROM chat_message
+        WHERE report_id = #{reportId} AND request_key = #{key}
     </select>
 
 </mapper>

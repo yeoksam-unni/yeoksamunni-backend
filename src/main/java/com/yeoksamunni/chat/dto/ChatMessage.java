@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 public class ChatMessage {
     private Long id;
     private Long reportId;
+    private String requestKey;      // 화면이 보낸 요청 키 (없으면 null)
     private String question;
     private String answer;
     private String status;
