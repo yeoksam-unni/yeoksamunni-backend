@@ -60,6 +60,16 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
   - 회원과 연결된 표를 새로 만들면 `ON DELETE CASCADE`를 꼭 붙일 것 (12번 리포트 임시 파일도 탈퇴할 때 삭제)
 - 암호화 저장과 중복 번호 제한은 아직 없음 (12번에서 정하기)
 
+## 부위 영역 확인 (2026-12-23, PROMPTS 5번)
+- 형식: AI `/analyze`의 `regions`는 `image`와 같은 크기의 RGB PNG(base64), `labels`는 `{ 이름: [r, g, b] }`(background 제외). 기준 파일이 없으면 `null`, `{}`
+- Spring은 바이트 그대로 넘김 (예시 얼굴 7장에서 AI 직접 응답과 같음)
+- 라벨과 `region.code`: `mouth`→`lips`, `chin`→`jaw`, 나머지 6개는 같은 이름. `face`(얼굴 전체)는 AI가 보내지 않아 항상 얼굴 점으로 만들고 버튼으로만 고름
+- 외곽선·클릭 판정·브러시 마스크가 모두 `face.areas` 하나를 씀. regions가 없으면 9개 부위 모두 얼굴 점으로 대체
+- **고친 것**: 앞머리로 이마가 여러 조각일 때 조각마다 위로 늘어나 머리카락까지 칠해지던 문제 (`areas.js`의 `liftForehead`, 이마 전체 높이로 판단)
+- AI 레포에 요청할 변경 없음
+- 실제 사진으로 확인: `localhost:8000/health`가 `regions: true`인지 보고 → 얼굴 디자인에서 사진 올리고 "눌러서 부위 나누기" → 부위를 하나씩 눌러 색칠된 곳 확인. 앞머리 있는 사진, 이마를 드러낸 사진, 살짝 돌린 얼굴로. 대체 동작은 AI 폴더의 `IMG_3096.*`, `labelmap.txt`, `reference_masks`를 잠시 다른 곳으로 옮기고 AI 서버를 다시 켜서 확인
+- 아직 안 본 것: 아이폰 사파리, 고개를 많이 돌린 사진
+
 ## 수정 전 측정 (2026-12-23 완료, `tools/README.md` 방식)
 | 시나리오 | 결과 |
 | --- | --- |
@@ -69,8 +79,7 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 
 ## 남은 일
 - [ ] **리포트 재시도 한도·멱등성·지금 분위기 실패 처리** (`ReportServiceImpl`): **기림이 직접 구현 예정. 건드리지 말 것.** 구현 후 위와 같은 조건으로 다시 측정
-- [ ] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: AI 레포에 부위 기준 파일이 들어와 region masks가 켜짐
-  - 코드 확인(2026-12-23): `detect.js` → `regions.js` → `buildFace`로 이미 연결되어 있고(`9e8c835`), `areas.js`의 얼굴 점은 AI가 보내지 않은 부위에만 씀. 기준 파일은 AI 레포 폴더(로컬)에만 있고 git에는 없음. 더 바꿀 범위가 있는지 확인 필요
+- [x] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: 확인 완료 (2026-12-23, 위 "부위 영역 확인")
 - [ ] **portrait.jpg** (배포 전에 꼭): git에 없어서 새로 받은 환경에서는 `npm run build`가 실패함(`HomeView.vue`가 가져옴). 배포 서버에서 이미지도 못 만듦. 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
 - [ ] **data.sql 근거**: 노션 "Data- 포토샵 매핑표 / 시술 정리 > DB 참고용"(주미) 그대로. 그 표의 "원문" 출처가 없음 → 주미님께 확인, 주석에 출처·조사 날짜, 화면에 "일반적인 범위, 병원·개인마다 다름" 안내
 - [x] **부위 영역**: AI 응답의 regions(부위 그림)·labels(labelmap.txt 색 표)를 `frontend/src/face/regions.js`가 읽어서 씀. 라벨 `mouth`→`lips`, `chin`→`jaw`. AI 폴더에 `IMG_3096.jpeg`, `IMG_3096.png`, `labelmap.txt`가 있으면 시작 스크립트가 켬 (`localhost:8000/health`의 `regions: true`). 없으면 예전처럼 `areas.js`(얼굴 점 묶음)로 그림

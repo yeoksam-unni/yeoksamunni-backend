@@ -158,7 +158,7 @@
 ## TODO
 자세한 내용과 진행 체크는 HANDOFF.md "남은 일"에서 관리.
 - [ ] 리포트 재시도 한도, 멱등성, 지금 분위기 실패 처리 (기림) → 같은 조건으로 수정 후 측정
-- [ ] 화면 부위 영역(`areas.js` → regions): 연결 코드는 이미 있음. 남은 범위 확인 필요
+- [x] 화면 부위 영역(`areas.js` → regions): 확인 완료, 앞머리로 나뉜 이마만 보완 (2026-12-23)
 - [ ] 배포 환경의 부위 기준 파일, ArcFace 모델 전달 방법
 - [ ] 브러시 칠하기와 `wrinkle_share` 연결
 - [ ] `portrait.jpg`, `guide/1~4.jpg` 출처 확인과 교체. `public/welcome.jpg`는 git에서 뺀 `portrait.jpg`와 같은 파일인데 git에 올라가 있고 코드에서 쓰지 않음 → 같이 정리
