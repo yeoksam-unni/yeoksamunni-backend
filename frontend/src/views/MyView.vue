@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getPhone, getPosts, getReports, getSchedules, logout, updatePhone } from '../api'
 import PhoneInput from '../components/PhoneInput.vue'
 import TabBar from '../components/TabBar.vue'
@@ -21,6 +21,8 @@ const phoneError = ref('')
 const phoneInput = ref(null)
 const editButton = ref(null)
 const withdrawDialog = ref(null)
+const left = ref(false) // 탈퇴를 마친 상태
+let leaving = null
 
 onMounted(async () => {
   try {
@@ -63,6 +65,13 @@ async function savePhone() {
   }
 }
 
+// "탈퇴했어요."가 서서히 나타나고(1초) 잠시 보인 뒤 오프닝으로
+function onWithdrawn() {
+  left.value = true
+  leaving = setTimeout(() => goLogin('/opening'), 2200)
+}
+onBeforeUnmount(() => clearTimeout(leaving))
+
 async function onLogout() {
   if (member.value?.guest && !confirm('둘러보기를 끝낼까요? 만든 리포트와 일정이 사라지고 다시 볼 수 없어요.')) return
   try {
@@ -75,7 +84,8 @@ async function onLogout() {
 </script>
 
 <template>
-  <main class="screen">
+  <main v-if="left" class="screen farewell"><p role="alert">탈퇴했어요.</p></main>
+  <main v-else class="screen">
     <header class="bar">
       <RouterLink class="logo" to="/">역삼언니</RouterLink>
       <button class="text" @click="onLogout">로그아웃</button>
@@ -135,7 +145,7 @@ async function onLogout() {
       </template>
       <button v-if="member && !member.guest" class="text sub withdraw" @click="withdrawDialog.open()">회원 탈퇴</button>
     </div>
-    <WithdrawDialog ref="withdrawDialog" @done="goLogin('/opening')" />
+    <WithdrawDialog ref="withdrawDialog" @done="onWithdrawn" />
     <TabBar />
   </main>
 </template>
