@@ -1,11 +1,15 @@
 <script setup>
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { askChat, getChat, getReport } from '../api'
+import BackButton from '../components/BackButton.vue'
+import GrowInput from '../components/GrowInput.vue'
 import StepNav from '../components/StepNav.vue'
+import TabBar from '../components/TabBar.vue'
+import { costText, loadCredit } from '../credit'
 import { newKey } from '../requestKey'
 import { downloadReport } from '../report'
 
-const props = defineProps({ id: String })
+const props = defineProps({ id: String, tab: Boolean }) // tab: 하단 메뉴로 들어온 경우 (ChatTabView)
 const report = ref(null)
 const messages = ref([])
 const text = ref('')
@@ -23,6 +27,7 @@ const examples = computed(() => {
 })
 
 onMounted(async () => {
+  loadCredit()
   try {
     ;[report.value, messages.value] = await Promise.all([getReport(props.id), getChat(props.id)])
     scrollDown()
@@ -43,7 +48,7 @@ function keyFor(question) {
 }
 
 async function ask(question) {
-  question = question.trim()
+  question = question.trim().replace(/\n{3,}/g, '\n\n') // 빈 줄은 한 줄까지만
   if (!question || pending.value) return
   error.value = message.value = ''
   pending.value = question
@@ -57,6 +62,7 @@ async function ask(question) {
     text.value = question // 다시 보낼 수 있게 되돌림
   } finally {
     pending.value = ''
+    loadCredit()
     scrollDown()
   }
 }
@@ -75,17 +81,18 @@ async function finish() {
 
 async function scrollDown() {
   await nextTick()
-  box.value.scrollTop = box.value.scrollHeight
+  if (box.value) box.value.scrollTop = box.value.scrollHeight
 }
 </script>
 
 <template>
   <main class="screen">
     <header class="bar">
-      <RouterLink class="logo" to="/">역삼언니</RouterLink>
+      <div class="bar-left"><BackButton /><h1 v-if="tab" class="page-title">AI 챗봇</h1><RouterLink v-else class="logo" to="/">역삼언니</RouterLink></div>
       <button class="text accent" :disabled="!report || downloading" @click="finish">{{ downloading ? '만드는 중' : '최종 리포트 받기' }}</button>
     </header>
-    <StepNav :step="3" :id="id" />
+    <slot v-if="tab" />
+    <StepNav v-else :step="3" :id="id" />
 
     <div ref="box" class="scroll chat" aria-live="polite">
       <div v-if="report && !messages.length && !pending" class="nothing">
@@ -114,10 +121,11 @@ async function scrollDown() {
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-else-if="message" class="small" role="status">{{ message }}</p>
       <div class="ask">
-        <input v-model="text" maxlength="500" placeholder="예: 다음 날 화장해도 돼요?" aria-label="질문" />
+        <GrowInput v-model="text" maxlength="500" placeholder="예: 다음 날 화장해도 돼요?" aria-label="질문" />
         <button class="btn primary" :disabled="!text.trim() || !!pending">보내기</button>
       </div>
-      <p class="sub tiny">질문마다 크레딧을 써요. 일반 정보이고 진료를 대신하지 않아요. 질문은 외부 AI로 전송될 수 있으니 이름이나 연락처는 적지 마세요.</p>
+      <p class="sub tiny">{{ costText('CHAT') || '질문마다 크레딧을 써요.' }} 일반 정보이고 진료를 대신하지 않아요. 질문은 외부 AI로 전송될 수 있으니 이름이나 연락처는 적지 마세요.</p>
     </form>
+    <TabBar v-if="tab" />
   </main>
 </template>

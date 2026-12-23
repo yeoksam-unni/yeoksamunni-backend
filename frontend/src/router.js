@@ -7,6 +7,7 @@ import { seenGuide } from './guide'
 import { checkLogin, joinMessage, member } from './member'
 import { hideToast, toast } from './toast'
 import CalendarView from './views/CalendarView.vue'
+import ChatTabView from './views/ChatTabView.vue'
 import ChatView from './views/ChatView.vue'
 import CreditView from './views/CreditView.vue'
 import DesignView from './views/DesignView.vue'
@@ -40,6 +41,7 @@ const router = createRouter({
     { path: '/pay', component: PayResultView, meta: { open: true } }, // 결제창에서 돌아온 곳 (로그인이 없을 수 있음)
     { path: '/calendar', component: CalendarView },
     { path: '/fortune', component: FortuneView },
+    { path: '/chat', component: ChatTabView }, // 하단 메뉴의 AI 챗봇
 
     // 디자인 → 리포트 만들기 → 리포트 → 챗봇
     { path: '/guide', component: GuideView },
