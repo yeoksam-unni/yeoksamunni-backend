@@ -18,4 +18,5 @@ public class Member {
     private String nickname;
     private LocalDateTime createdAt;
     private String gender;
+    private boolean guest;
 }

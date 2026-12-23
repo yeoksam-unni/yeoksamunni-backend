@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.guest.GuestDao">
+
+    <insert id="insertGuest" parameterType="com.yeoksamunni.member.dto.Member" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO member (nickname, is_guest) VALUES (#{nickname}, 1)
+    </insert>
+
+    <!-- 24시간이 지나면 LoginInterceptor가 먼저 막음. 쓰던 요청이 끝나도록 1시간 뒤에 지움 -->
+    <delete id="deleteOldGuests">
+        DELETE FROM member WHERE is_guest = 1 AND created_at &lt; NOW() - INTERVAL 25 HOUR
+    </delete>
+
+    <insert id="createUsage">
+        INSERT INTO guest_usage (member_id, feature) VALUES (#{memberId}, #{feature})
+        ON DUPLICATE KEY UPDATE used = guest_usage.used
+    </insert>
+
+    <update id="takeUsage">
+        UPDATE guest_usage
+        SET used = used + 1
+        WHERE member_id = #{memberId} AND feature = #{feature} AND used &lt; #{limit}
+    </update>
+
+    <update id="refundUsage">
+        UPDATE guest_usage
+        SET used = used - 1
+        WHERE member_id = #{memberId} AND feature = #{feature} AND used &gt; 0
+    </update>
+
+</mapper>

@@ -26,6 +26,7 @@ onMounted(async () => {
 })
 
 async function onLogout() {
+  if (member.value?.guest && !confirm('둘러보기를 끝낼까요? 만든 리포트와 일정이 사라지고 다시 볼 수 없어요.')) return
   try {
     await logout()
     goLogin()
@@ -44,7 +45,11 @@ async function onLogout() {
 
     <div class="scroll home">
       <h1>{{ member?.nickname }}님, 안녕하세요?</h1>
-      <p class="sub">{{ member?.email }}</p>
+      <section v-if="member?.guest" class="summary">
+        <p>둘러보기 중이에요. 로그아웃하거나 24시간이 지나면 기록이 사라지고 다시 들어올 수 없어요.</p>
+        <RouterLink class="btn primary" to="/signup">가입하고 기록 남기기</RouterLink>
+      </section>
+      <p v-else class="sub">{{ member?.email }}</p>
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-else-if="loading" class="sub">불러오는 중</p>
 

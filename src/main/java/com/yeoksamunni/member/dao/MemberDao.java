@@ -12,6 +12,8 @@ public interface MemberDao {
 
     int insert(Member member);
 
+    int convertGuest(Member member);
+
     Member selectByEmail(String email);
 
     Member selectById(Long id);

@@ -47,7 +47,11 @@ services:
       ENGINE_URL: http://ai:8000
       ENGINE_KEY: ${ENGINE_KEY}
       YEOKSAM_CORS_ALLOWED_ORIGINS: https://${DOMAIN}
-      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      # 접속자 IP(X-Forwarded-For)는 아래 caddy 고정 주소에서 온 요청일 때만 믿음. 두 주소는 같아야 함
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      SERVER_TOMCAT_REMOTEIP_INTERNALPROXIES: '172\.30\.57\.10'
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       SERVER_SERVLET_SESSION_COOKIE_SECURE: "true"
     depends_on:
       mysql:
@@ -68,8 +72,18 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
+    networks:
+      default:
+        ipv4_address: 172.30.57.10
     depends_on:
       - app
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.57.0/24
+          ip_range: 172.30.57.128/25   # 나머지 컨테이너는 여기서 받아서 caddy 주소와 겹치지 않음
 
 volumes:
   mysql-data:

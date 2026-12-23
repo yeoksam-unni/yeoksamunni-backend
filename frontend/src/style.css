@@ -310,3 +310,12 @@ a.card { display: block; }
 .lookalike .celebs { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; }
 .lookalike .celebs li { display: flex; justify-content: space-between; }
 .lookalike .score { font-variant-numeric: tabular-nums; color: var(--text-sub); }
+
+/* 게스트(둘러보기) */
+.guest-start { display: grid; gap: 8px; }
+.guest-start p { text-align: center; }
+.summary .btn { margin-top: 12px; }
+.join { width: min(320px, calc(100% - 40px)); margin: auto; padding: 24px 20px 12px; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); }
+.join::backdrop { background: rgb(0 0 0 / .45); }
+.join[open] { display: grid; gap: 12px; }
+.join h2 { font-size: 18px; line-height: 26px; }

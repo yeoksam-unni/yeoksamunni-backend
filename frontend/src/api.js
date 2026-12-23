@@ -1,7 +1,8 @@
 // 백엔드 호출은 모두 여기를 거침
 
 // 로그인 시간이 끝났을 때 할 일. router.js에서 넣어줌
-export const session = { onExpired: () => {} }
+// onJoinNeeded: 게스트가 쓸 수 없는 기능일 때
+export const session = { onExpired: () => {}, onJoinNeeded: () => {} }
 
 async function request(method, url, body) {
   const isForm = body instanceof FormData
@@ -22,6 +23,7 @@ async function request(method, url, body) {
 
   if (!res.ok) {
     if (data?.code === 'UNAUTHORIZED' && url !== '/members/me') session.onExpired()
+    if (data?.code === 'GUEST_LIMIT' || data?.code === 'MEMBER_ONLY') session.onJoinNeeded(data.message)
     // 백엔드 ErrorResponse: { code, message }
     const error = new Error(data?.message ?? '서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.')
     error.status = res.status
@@ -37,6 +39,7 @@ export const verifyEmailCode = (email, purpose, code) => request('POST', '/auth/
 export const signup = (form) => request('POST', '/members/signup', form)
 export const login = (form) => request('POST', '/members/login', form)
 export const resetPassword = (password) => request('POST', '/members/password/reset', { password })
+export const startGuest = () => request('POST', '/members/guest')
 export const logout = () => request('POST', '/members/logout')
 export const getMe = () => request('GET', '/members/me')
 

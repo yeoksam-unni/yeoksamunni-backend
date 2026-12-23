@@ -25,7 +25,7 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     @Transactional
-    public MemberResponse signup(String verifiedEmail, SignupRequest request) {
+    public MemberResponse signup(Long guestId, String verifiedEmail, SignupRequest request) {
         if (memberDao.countByEmail(verifiedEmail) > 0) {
             throw new DuplicateEmailException();
         }
@@ -36,7 +36,10 @@ public class MemberServiceImpl implements MemberService {
         member.setNickname(request.getNickname());
         member.setGender(request.getGender());
         try {
-            memberDao.insert(member);
+            member.setId(guestId);
+            if (guestId == null || memberDao.convertGuest(member) == 0) {
+                memberDao.insert(member);
+            }
         } catch (DuplicateKeyException e) { // 같은 메일로 동시에 가입한 경우
             throw new DuplicateEmailException();
         }

@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 import { session } from './api'
 import { setImage } from './design'
 import { seenGuide } from './guide'
-import { checkLogin, member } from './member'
+import { checkLogin, joinMessage, member } from './member'
 import CalendarView from './views/CalendarView.vue'
 import ChatView from './views/ChatView.vue'
 import DesignView from './views/DesignView.vue'
@@ -43,19 +43,24 @@ const router = createRouter({
 
     // 수다방
     { path: '/posts', component: PostsView },
-    { path: '/posts/new', component: PostEditView },
+    { path: '/posts/new', component: PostEditView, meta: { memberOnly: true } },
     { path: '/posts/:id(\\d+)', component: PostView, props: true },
-    { path: '/posts/:id(\\d+)/edit', component: PostEditView, props: true },
+    { path: '/posts/:id(\\d+)/edit', component: PostEditView, props: true, meta: { memberOnly: true } },
 
     { path: '/:any(.*)*', redirect: '/' },
   ],
 })
 
 // guest 화면(오프닝, 로그인, 회원가입)이 아니면 로그인이 필요함
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
   await checkLogin()
   if (!to.meta.guest && !member.value) return '/opening'
-  if (to.meta.guest && member.value) return '/'
+  // 둘러보기 중에는 가입·로그인 화면에 갈 수 있음
+  if (to.meta.guest && member.value && (!member.value.guest || to.path === '/opening')) return '/'
+  if (to.meta.memberOnly && member.value.guest) {
+    joinMessage.value = '수다방 글과 댓글은 가입하면 쓸 수 있어요.'
+    return from.matched.length ? false : '/posts'
+  }
 })
 
 export function goLogin() {
@@ -64,5 +69,6 @@ export function goLogin() {
   router.push('/login')
 }
 session.onExpired = goLogin
+session.onJoinNeeded = (message) => { joinMessage.value = message }
 
 export default router

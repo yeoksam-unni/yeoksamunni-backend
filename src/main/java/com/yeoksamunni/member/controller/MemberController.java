@@ -28,7 +28,7 @@ public class MemberController {
     public ResponseEntity<MemberResponse> signup(@Valid @RequestBody SignupRequest request,
                                                  HttpServletRequest httpRequest) {
         String email = LoginSession.verifiedEmail(httpRequest, EmailPurpose.SIGNUP);
-        MemberResponse member = memberService.signup(email, request);
+        MemberResponse member = memberService.signup(LoginSession.guestId(httpRequest), email, request);
         LoginSession.login(httpRequest, member);
         return ResponseEntity.status(HttpStatus.CREATED).body(member);
     }

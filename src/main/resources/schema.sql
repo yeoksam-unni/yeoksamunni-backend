@@ -18,6 +18,28 @@ PREPARE add_columns FROM @ddl;
 EXECUTE add_columns;
 DEALLOCATE PREPARE add_columns;
 
+-- 게스트(둘러보기)는 이메일·비밀번호·성별이 없음. 가입하면 같은 줄을 정식 회원으로 바꿈
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'is_guest') = 0,
+    'ALTER TABLE member
+        MODIFY email    VARCHAR(100) NULL,
+        MODIFY password VARCHAR(100) NULL,
+        MODIFY gender   CHAR(1)      NULL,
+        ADD COLUMN is_guest TINYINT(1) NOT NULL DEFAULT 0',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
+-- 게스트가 AI 기능을 쓴 횟수. feature는 GuestFeature 이름
+CREATE TABLE IF NOT EXISTS guest_usage (
+    member_id BIGINT      NOT NULL,
+    feature   VARCHAR(20) NOT NULL,
+    used      INT         NOT NULL DEFAULT 0,
+    PRIMARY KEY (member_id, feature),
+    CONSTRAINT fk_gu_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 이메일 인증 코드. 코드는 BCrypt 해시로만 저장하고 가장 최근 것만 쓸 수 있음
 CREATE TABLE IF NOT EXISTS email_verification (
     id          BIGINT       NOT NULL AUTO_INCREMENT,

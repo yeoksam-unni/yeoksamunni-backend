@@ -1,8 +1,11 @@
 import { ref } from 'vue'
 import { getMe } from './api'
 
-// 로그인한 회원 { id, email, nickname }. 로그인 전이면 null
+// 로그인한 회원 { id, email, nickname, gender, guest }. 로그인 전이면 null. guest가 true면 둘러보기 중
 export const member = ref(null)
+
+// 게스트에게 보여줄 가입 안내 문구 (JoinDialog). 비어 있으면 닫힘
+export const joinMessage = ref('')
 
 let checked = false
 

@@ -38,6 +38,7 @@ async function submit() {
     <div class="scroll">
       <p class="wordmark">역삼언니</p>
       <h1>반가워요, 처음이죠?</h1>
+      <p v-if="member?.guest" class="sub small">둘러보기에서 만든 리포트와 일정이 그대로 이어져요.</p>
 
       <template v-if="!email">
         <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -71,6 +72,7 @@ async function submit() {
       </form>
 
       <RouterLink class="swap" to="/login">이미 계정이 있어요</RouterLink>
+      <RouterLink v-if="member?.guest" class="swap" to="/">계속 둘러보기</RouterLink>
     </div>
   </main>
 </template>

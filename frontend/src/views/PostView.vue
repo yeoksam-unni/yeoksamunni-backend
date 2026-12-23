@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createComment, deleteComment, deletePost, getPost } from '../api'
 import { dateTimeText } from '../format'
+import { member } from '../member'
 
 const props = defineProps({ id: String })
 const router = useRouter()
@@ -75,7 +76,11 @@ const removePost = () => run(async () => {
       </section>
     </div>
 
-    <form class="dock" @submit.prevent="addComment">
+    <div v-if="member?.guest" class="dock">
+      <p v-if="error" class="error" role="alert">{{ error }}</p>
+      <RouterLink class="btn line" to="/signup">가입하고 댓글 쓰기</RouterLink>
+    </div>
+    <form v-else class="dock" @submit.prevent="addComment">
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <div v-if="post" class="ask">
         <input v-model="text" maxlength="500" placeholder="댓글 쓰기" aria-label="댓글" />

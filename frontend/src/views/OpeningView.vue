@@ -1,6 +1,7 @@
 <script setup>
 // 로그인 전 첫 화면: 증명사진이 차례로 바뀜 → 문구 → ㅇㅅㅇㄴ이 역삼언니로 → 로그인 버튼
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import GuestStart from '../components/GuestStart.vue'
 import { BRAND, LINE, firstOpening, loadPhotos } from '../opening'
 
 const PHOTO_GAP = 100    // 사진 한 장이 보이는 시간
@@ -83,6 +84,7 @@ onBeforeUnmount(() => {
 
     <div :class="['opening-foot', { show: done }]">
       <RouterLink class="btn primary" to="/login">이메일로 로그인하기</RouterLink>
+      <GuestStart />
       <RouterLink class="swap" to="/signup">처음이에요? 회원가입</RouterLink>
     </div>
   </main>

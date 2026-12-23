@@ -1,5 +1,6 @@
 server:
   port: 8080
+  forward-headers-strategy: none   # X-Forwarded-For를 믿지 않음. 배포에서만 caddy 주소를 정해서 켬 (deploy/docker-compose.yml)
   servlet:
     session:
       timeout: 60m
@@ -61,5 +62,15 @@ yeoksam:
     cooldown-seconds: 60          # 같은 메일 재전송 간격
     daily-per-email: 5            # 메일 하나당 하루 발송 수
     daily-total: 300              # 서비스 전체 하루 발송 수 (Gmail 한도는 500)
+  guest:                          # 둘러보기
+    per-ip-per-hour: 30           # 같은 와이파이(교육장 등)에서 여럿이 쓰는 것까지 고려한 값
+    limits:                       # 게스트 한 명이 쓸 수 있는 횟수 (GuestFeature)
+      report: 2
+      pursuit: 3
+      chat: 5
+      questions: 2
+      fortune: 3
+      analyze: 10
+      chugumi: 10
   cors:
     allowed-origins: http://localhost:5173

@@ -28,6 +28,13 @@ public final class LoginSession {
         session.setAttribute(LoginInterceptor.LOGIN_AT, LocalDateTime.now());
     }
 
+    // 둘러보기 중인 게스트의 id. 게스트가 아니면 null
+    public static Long guestId(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session != null && session.getAttribute(LoginInterceptor.LOGIN_MEMBER) instanceof MemberResponse member
+                && member.isGuest() ? member.getId() : null;
+    }
+
     // 로그인과 인증 기록을 모두 지움 (비밀번호를 바꾼 뒤)
     public static void clear(HttpServletRequest request) {
         HttpSession session = renew(request);

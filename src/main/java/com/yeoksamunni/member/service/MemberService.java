@@ -6,7 +6,8 @@ import com.yeoksamunni.member.dto.SignupRequest;
 
 public interface MemberService {
 
-    MemberResponse signup(String verifiedEmail, SignupRequest request);
+    // guestId: 둘러보기 중에 가입하면 그 게스트의 id, 아니면 null
+    MemberResponse signup(Long guestId, String verifiedEmail, SignupRequest request);
 
     MemberResponse login(LoginRequest request);
 

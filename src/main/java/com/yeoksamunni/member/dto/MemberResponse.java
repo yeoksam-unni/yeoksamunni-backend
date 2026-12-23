@@ -13,8 +13,9 @@ public class MemberResponse implements java.io.Serializable {
     private String email;
     private String nickname;
     private String gender;      // F 여자, M 남자 (닮은 연예인을 같은 성별에서 찾을 때 씀)
+    private boolean guest;      // 둘러보기 중
 
     public static MemberResponse from(Member member) {
-        return new MemberResponse(member.getId(), member.getEmail(), member.getNickname(), member.getGender());
+        return new MemberResponse(member.getId(), member.getEmail(), member.getNickname(), member.getGender(), member.isGuest());
     }
 }
