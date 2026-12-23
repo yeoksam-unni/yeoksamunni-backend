@@ -26,6 +26,18 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 3. **start.command**: MySQL 감지를 `lsof` → 포트 접속(`nc`)으로 변경 (설치판 MySQL은 다른 사용자로 돌아서 lsof로 안 보였음)
 - 위 1~3은 컴파일·실행 확인 전. `./mvnw test`, 화면에서 일정 추가/수정으로 확인 필요
 
+## 이메일 인증 + 게스트 (2026-12-23, PROMPTS 3번)
+구조는 [AUTH.md](AUTH.md), 설정은 README. `ReportServiceImpl`은 건드리지 않음.
+- 이메일 6자리 인증번호로 회원가입·비밀번호 찾기, 둘러보기(게스트)와 회원 전환, 세션 MySQL 저장(14일)
+- k6를 돌릴 때는 `SPRING_PROFILES_ACTIVE=local`을 붙여서 Spring을 켜야 함 (`tools/README.md`). 수정 전과 같은 결과(20개 저장, AI 80번) 확인
+- `./mvnw test`에 켜져 있는 MySQL이 필요해짐 (`yeoksam_test` DB를 만들어 씀)
+- **아직 확인 못 함**
+  - [ ] 실제 Gmail 발송: `MAIL_USERNAME`, `MAIL_PASSWORD`를 넣고 가입해 보기. 스팸함으로 가는지도
+  - [ ] 아이폰 홈 화면 앱에서 인증번호 입력, 앱을 닫았다 열었을 때 로그인 유지
+  - [ ] 배포(Docker)에서 caddy 고정 IP와 접속자 IP. 게스트를 만들고 IP별로 따로 세는지
+  - [ ] 윈도우 `start.ps1`의 Gmail 입력 부분 (맥 `start.command`는 확인함)
+- 처음 켤 때 `schema.sql`이 `member`를 자동 변경하고, 예전 로그인은 한 번 풀림
+
 ## 수정 전 측정 (2026-12-23 완료, `tools/README.md` 방식)
 | 시나리오 | 결과 |
 | --- | --- |
@@ -37,7 +49,7 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 - [ ] **리포트 재시도 한도·멱등성·지금 분위기 실패 처리** (`ReportServiceImpl`): **기림이 직접 구현 예정. 건드리지 말 것.** 구현 후 위와 같은 조건으로 다시 측정
 - [ ] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: AI 레포에 부위 기준 파일이 들어와 region masks가 켜짐
   - 코드 확인(2026-12-23): `detect.js` → `regions.js` → `buildFace`로 이미 연결되어 있고(`9e8c835`), `areas.js`의 얼굴 점은 AI가 보내지 않은 부위에만 씀. 기준 파일은 AI 레포 폴더(로컬)에만 있고 git에는 없음. 더 바꿀 범위가 있는지 확인 필요
-- [ ] **portrait.jpg**: 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
+- [ ] **portrait.jpg** (배포 전에 꼭): git에 없어서 새로 받은 환경에서는 `npm run build`가 실패함(`HomeView.vue`가 가져옴). 배포 서버에서 이미지도 못 만듦. 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
 - [ ] **data.sql 근거**: 노션 "Data- 포토샵 매핑표 / 시술 정리 > DB 참고용"(주미) 그대로. 그 표의 "원문" 출처가 없음 → 주미님께 확인, 주석에 출처·조사 날짜, 화면에 "일반적인 범위, 병원·개인마다 다름" 안내
 - [x] **부위 영역**: AI 응답의 regions(부위 그림)·labels(labelmap.txt 색 표)를 `frontend/src/face/regions.js`가 읽어서 씀. 라벨 `mouth`→`lips`, `chin`→`jaw`. AI 폴더에 `IMG_3096.jpeg`, `IMG_3096.png`, `labelmap.txt`가 있으면 시작 스크립트가 켬 (`localhost:8000/health`의 `regions: true`). 없으면 예전처럼 `areas.js`(얼굴 점 묶음)로 그림
 - [ ] **배포에서 부위 영역**: 기준 사진이 이미지에 안 들어가서(`ai.Dockerfile.dockerignore`) 배포에서는 아직 얼굴 점 방식. 서버에 파일을 따로 올려 volume으로 연결할지 정하기
@@ -45,7 +57,7 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 - [ ] **GMS 실제 문구 확인**: 리포트 요약·챗봇이 기본 문장이 아닌지. 오라클(오사카) 서버에서 GMS 연결되는지
 - [ ] **오라클 배포**: 홈 리전 오사카(ap-osaka-1), Ampere A1(Always Free 표시 확인). 서버 생기면 `deploy/README.md` 순서대로. 포트는 콘솔 Security List + 서버 iptables 둘 다
 - [ ] **QR로 폰 사진 올리기**: PC가 5분짜리 일회용 코드 생성 → QR(`https://주소/#/upload/코드`) → 폰이 로그인 없이 업로드(메모리, 짧은 TTL) → PC가 폴링해서 가져가고 서버는 삭제. https 배포 후
-- [ ] **비밀번호 찾기**: spring-boot-starter-mail(Gmail 앱 비밀번호, 환경변수), `password_reset`(member_id, token_hash, expires_at 30분, used_at), `POST /api/members/password/forgot`(항상 같은 응답), `POST /api/members/password/reset`, 화면 2개
+- [x] **비밀번호 찾기**: 이메일 인증번호로 구현 (2026-12-23)
 - [ ] JWT는 시연 전에는 안 하기로(세션 유지). 바꿀 때는 `docs/AUTH.md`
 - [ ] 협업 규칙: main 보호 + feature 브랜치 + PR, AI 응답 형식 바뀌면 미리 공유
 

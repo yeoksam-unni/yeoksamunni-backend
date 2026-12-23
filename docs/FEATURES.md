@@ -3,7 +3,7 @@
 백엔드 `3df3f0d`, AI 레포 `5aa86ea`의 코드를 읽고 정리한 문서. 진행 상황과 남은 일은 [HANDOFF.md](HANDOFF.md).
 
 ## 읽는 법
-- **화면 경로**: hash 라우터라 실제 주소는 `/#/경로`. `/opening`, `/login`, `/signup` 말고는 모두 로그인 필요
+- **화면 경로**: hash 라우터라 실제 주소는 `/#/경로`. `/opening`, `/login`, `/signup`, `/password` 말고는 모두 로그인(게스트 포함) 필요
 - **AI**: Spring이 부르는 Python AI 서버(8000) 경로. 화면은 AI를 직접 부르지 않음
 - **GMS**: AI 서버가 다시 부르는 외부 Claude API(`gms.ssafy.io`). 토큰이 드는 호출
 - **담당**: git 커밋 작성자 기준. `rimdorim` = 기림, `ia0331` = 주미. AI 레포의 코드는 전부 주미 커밋이라, AI 경로를 쓰는 기능은 "화면·백엔드 / AI"로 나눠 적음. 커밋으로 알 수 없는 것은 "확인 필요"
@@ -12,7 +12,7 @@
 | 기능 | 화면 경로 | AI 서버 | GMS | 담당 |
 | --- | --- | --- | --- | --- |
 | 1. 오프닝·사용 방법 | `/opening`, `/guide` | - | - | 기림 |
-| 2. 회원 | `/signup`, `/login`, `/my` | - | - | 기림 |
+| 2. 회원·게스트 | `/signup`, `/login`, `/password`, `/my` | - | - | 기림 |
 | 3. 홈·마이 | `/`, `/my` | - | - | 기림 |
 | 4. 얼굴 디자인 | `/design` | `/analyze`, `/render`, `/chugumi/start` | - | 공동 (화면·백엔드 기림 / AI 주미) |
 | 5. 매핑표 | `/design`, `/calendar`, `/posts` 등에서 사용 | - | - | 공동 (코드 기림 / 원본 표 주미) |
@@ -30,12 +30,12 @@
 - API·테이블·외부 호출: 없음
 - 담당: 기림
 
-### 2. 회원 (세션 로그인)
-- 화면: `/signup`, `/login`, 로그아웃은 `/my`
-- API: `POST /api/members/signup`, `POST /api/members/login`, `POST /api/members/logout`, `GET /api/members/me`
-- 테이블: `member` (비밀번호는 BCrypt). 로그인 상태는 서버 세션(60분)
-- 외부 호출: 없음
-- 담당: 기림. 회원 응답은 관상에 성별을 넘기면서 주미도 수정함(`11a0cc2`)
+### 2. 회원 (세션 로그인, 이메일 인증, 게스트)
+- 화면: `/signup`(이메일 → 인증번호 → 정보 입력), `/login`, `/password`(비밀번호 찾기), 둘러보기 버튼은 `/opening`·`/login`, 로그아웃은 `/my`
+- API: `POST /api/auth/email/send`·`verify`, `POST /api/members/signup`·`login`·`logout`·`guest`·`password/reset`, `GET /api/members/me`
+- 테이블: `member`(비밀번호는 BCrypt, 게스트는 `is_guest`), `email_verification`, `email_send_limit`, `guest_usage`, `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`(세션 14일)
+- 외부 호출: Gmail SMTP
+- 담당: 기림. 회원 응답은 관상에 성별을 넘기면서 주미도 수정함(`11a0cc2`). 구조 설명은 [AUTH.md](AUTH.md)
 
 ### 3. 홈·마이
 - 화면: `/`(HomeView), `/my`(MyView)
@@ -137,7 +137,7 @@
 - **한도가 같은 분위기에만 걸림**: 분위기를 바꿔가며 요청하면 횟수를 세지 않고 AI를 부름
 
 ### AI 호출
-- 리포트 생성, 챗봇, 상담 질문에는 사용자별 호출 한도가 없음
+- 리포트 생성, 챗봇, 상담 질문에는 정식 회원의 호출 한도가 없음 (게스트는 있음)
 - AI 서버 응답은 60초까지 기다림(연결은 3초). 재시도 없음
 
 ### 얼굴 디자인
@@ -152,9 +152,8 @@
 ### 그 밖에
 - 리포트 메모는 API와 PDF에는 있지만 화면에 입력칸이 없음
 - 사진을 저장하지 않아서 새로고침하거나 다시 들어온 리포트와 PDF에는 사진이 없음
-- 비밀번호 찾기 없음
 - 회복 기간은 `data.sql` 문구를 해석한 값이라 문구 형식이 바뀌면 `downtime.js`도 바꿔야 함
-- 자동 테스트는 백엔드 일부(회원, 예전 추천 규칙, 리포트, 상태 확인)뿐. 화면·챗봇·캘린더·수다방·관상 테스트는 없음
+- 자동 테스트는 백엔드 일부(회원·이메일 인증·게스트·세션, 예전 추천 규칙, 리포트, 상태 확인)뿐. 화면·챗봇·캘린더·수다방·관상 테스트는 없음
 
 ## TODO
 자세한 내용과 진행 체크는 HANDOFF.md "남은 일"에서 관리.
@@ -165,4 +164,4 @@
 - [ ] `portrait.jpg`, `guide/1~4.jpg` 출처 확인과 교체. `public/welcome.jpg`는 git에서 뺀 `portrait.jpg`와 같은 파일인데 git에 올라가 있고 코드에서 쓰지 않음 → 같이 정리
 - [ ] `data.sql` 근거 출처 (주미 확인)
 - [ ] 편집 강도 범위 0~10 확인 (`EditItem.java`의 TODO. AI 서버도 0~10으로 자름)
-- [ ] GMS 실제 문구 확인, 오라클 배포, QR 사진 올리기, 비밀번호 찾기
+- [ ] GMS 실제 문구 확인, 오라클 배포, QR 사진 올리기

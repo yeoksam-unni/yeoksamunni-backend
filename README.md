@@ -2,12 +2,14 @@
 
 - Spring Boot 4.1 / Java 25 / Maven
 - MyBatis / MySQL
-- 세션 로그인
+- 세션 로그인 (Spring Session, MySQL에 저장)
 
 ## 구조
 ```
 src/main/java/com/yeoksamunni
 ├─ member/        회원가입·로그인 (controller / service / dao / dto)
+├─ auth/          이메일 인증번호 (발송, 확인, 한도)
+├─ guest/         둘러보기(게스트) 로그인, AI 횟수 제한, 정리
 ├─ catalog/       매핑표 조회: 부위 → 필터 → 시술·가격
 ├─ face/          Python AI 서버 호출 (AiEngineClient), 얼굴 분석·보정, 관상
 ├─ report/        상담 리포트 CRUD (추천·추구미·요약은 AI 결과를 저장)
@@ -30,7 +32,11 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | Method | URL | 설명 | 로그인 |
 | --- | --- | --- | --- |
 | GET | /api/health | 상태 확인 | X |
-| POST | /api/members/signup | 회원가입 | X |
+| POST | /api/auth/email/send | 인증번호 보내기 {email, purpose: SIGNUP 또는 PASSWORD_RESET} | X |
+| POST | /api/auth/email/verify | 인증번호 확인 {email, purpose, code} | X |
+| POST | /api/members/signup | 회원가입 (이메일 인증 뒤, 바로 로그인됨) | X |
+| POST | /api/members/password/reset | 새 비밀번호 (이메일 인증 뒤) | X |
+| POST | /api/members/guest | 둘러보기: 게스트로 로그인 | X |
 | POST | /api/members/login | 로그인 (JSESSIONID 발급) | X |
 | POST | /api/members/logout | 로그아웃 | X |
 | GET | /api/members/me | 내 정보 | O |
@@ -71,11 +77,29 @@ IntelliJ HTTP 테스트: `http/member.http`, `http/report.http`, `http/community
 - 맥: `scripts/start.command` 더블클릭
 - 윈도우: `scripts\start.bat` 더블클릭
 
-처음 실행하면 AI 레포 받기, 파이썬 가상환경과 패키지, 얼굴 모델, GMS 키 입력(.env, git에 안 올라감)까지 자동으로 합니다.
+처음 실행하면 AI 레포 받기, 파이썬 가상환경과 패키지, 얼굴 모델, GMS 키와 Gmail 앱 비밀번호 입력(.env, git에 안 올라감)까지 자동으로 합니다.
 MySQL은 켜진 것이 있으면 그대로 쓰고(ssafy/ssafy), 없으면 `docker-compose.yml`로 띄웁니다. 브라우저는 http://localhost:5173
 
 JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥 Homebrew, 윈도우 winget). MySQL이 없으면 Docker Desktop만 직접 설치하세요.
 따로 켜기: `docker compose up -d` → AI 레포에서 `uvicorn engine_server:app --port 8000` → `./mvnw spring-boot:run` (윈도우 `mvnw.cmd`) → `frontend`에서 `npm run dev`
+
+## 이메일 인증 (Gmail)
+환경변수 `MAIL_USERNAME`(Gmail 주소), `MAIL_PASSWORD`(앱 비밀번호 16자리)로만 설정합니다. 시작 스크립트가 물어보고 이 폴더의 `.env`에 저장합니다.
+- 앱 비밀번호: Google 계정 → 보안 → 2단계 인증 켜기 → 앱 비밀번호. 로그인 비밀번호가 아닙니다
+- 없으면 회원가입과 비밀번호 찾기가 안 되고, 로그인과 둘러보기는 됩니다
+- IntelliJ나 `./mvnw`로 직접 켤 때는 `.env`를 읽지 않으니 환경변수를 넣어주세요
+- 메일 없이 개발할 때: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` → 인증번호가 Spring 로그에 나옵니다. **배포와 시작 스크립트에서는 켜지 마세요** (인증을 건너뛰는 테스트용 API도 같이 켜짐)
+
+## 아이폰 홈 화면 앱에서 로그인
+- 사파리 "홈 화면에 추가"로 만든 앱은 **사파리와 쿠키를 따로 씁니다.** 사파리에서 로그인했어도 앱에서 다시 로그인해야 하고, 사파리에서 둘러보던 게스트 기록도 앱으로 넘어오지 않습니다
+- 로그인은 14일 유지됩니다. 앱을 완전히 닫거나 서버를 다시 켜도 풀리지 않습니다
+- 메일의 링크를 누르면 앱이 아니라 사파리가 열려서, 링크 대신 6자리 인증번호를 씁니다. 메일 앱에 다녀와도 인증번호 입력 화면부터 이어집니다
+
+## 테스트
+```bash
+./mvnw test
+```
+API 테스트는 켜져 있는 MySQL(ssafy/ssafy)에 `yeoksam_test` DB를 만들어 씁니다. 개발용 `yeoksam` DB는 건드리지 않습니다. 메일과 AI 서버는 가짜라서 실제로 부르지 않습니다.
 
 ## 배포
 오라클 서버에 Docker로 올립니다. 순서는 [deploy/README.md](deploy/README.md)
