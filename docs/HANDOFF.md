@@ -77,21 +77,23 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 | 다른 문장 보기(한도 3) 20건 동시 | 20건 모두 통과, DB 남은 횟수 2 (갱신 손실) |
 | 지금 분위기(`/mood/now`) 실패 | 리포트 전체 503, 저장 0 |
 
-## 문제 재현 테스트 (2026-12-23, PROMPTS 6번)
-`ReportConcurrencyApiTest`. AI 서버만 WireMock(응답 지연 1초)으로 대신하고 `yeoksam_test` DB에 진짜 요청을 보냄. 서비스 코드는 그대로.
+## 재시도 한도·장애 격리·요청 키 (2026-12-23, PROMPTS 6·7번)
+노션 "7번 구현" 초안을 기준으로 Claude가 적용함. 재현 테스트는 `ReportConcurrencyApiTest`(AI 서버만 WireMock, 응답 지연 1초), 키 상태별 처리는 `ReportRequestKeyApiTest`.
 
-| 테스트 | 기대 | 지금 (실패) |
+| 테스트 | 수정 전 | 수정 후 |
 | --- | --- | --- |
-| 같은 `Idempotency-Key`로 리포트 생성 20건 동시 | 리포트 1개, AI `/report` 1번 | 20개, 20번 |
-| 다른 문장 보기 20건 동시 | 3건 통과, 17건 거절(4xx), `pursuit_retry` 3 | 20건 통과, `pursuit_retry` 1 |
-| `/mood/now`만 500 | 201, 저장된 리포트의 `now_mood`는 null | 503, 저장 0 |
+| 같은 `Idempotency-Key`로 리포트 생성 20건 동시 | 20개 저장, AI `/report` 20번 | 1개, 1번 |
+| 다른 문장 보기 20건 동시 | 20건 통과, `pursuit_retry` 1 | 3건 통과, 17건 400, `pursuit_retry` 3 |
+| `/mood/now`만 500 | 503, 저장 0 | 201, `now_mood`만 null |
 
-- 하나씩 돌리기: `./mvnw test -Dtest=ReportConcurrencyApiTest`
-- **`test/report-concurrency` 브랜치에만 커밋함.** 7번에서 셋 다 통과하면 main에 병합하고 push. 그 전에는 이 브랜치에서 `./mvnw test`가 실패하는 것이 정상
-- 같은 키로 겹친 요청의 응답 코드는 정하지 않음 (리포트 수와 AI 호출 수만 확인). 7번에서 정하기
+- 다른 문장 보기: AI를 부르기 전에 조건부 UPDATE로 +1, 실패하면 -1. 되돌리기 전에 서버가 죽으면 1번 덜 남음
+- 요청 키(`report_request`): 처리 중 409, 완료면 처음 리포트, 실패나 5분 넘게 멈춘 키는 1건만 다시 처리, 같은 키 다른 내용 422. 키가 없으면 예전처럼 매번 생성
+- 리포트 저장과 키 완료 처리는 한 트랜잭션(`ReportSaver`). 화면은 내용이 바뀌면 새 키를 씀(`ResultView.vue`)
+- [ ] 게스트는 이미 끝난 요청을 같은 키로 다시 보내도 리포트 횟수가 1번 줄어듦 (`GuestInterceptor`가 키를 보기 전에 셈)
+- [ ] `report_request`의 오래된 줄 정리는 아직 없음
 
 ## 남은 일
-- [ ] **리포트 재시도 한도·멱등성·지금 분위기 실패 처리** (`ReportServiceImpl`): **기림이 직접 구현 예정. 건드리지 말 것.** 구현 후 위와 같은 조건으로 다시 측정
+- [ ] **수정 후 측정과 리뷰** (PROMPTS 8번): k6 `report.js`가 같은 `Idempotency-Key`를 보내게 고치고, "수정 전 측정"과 같은 조건으로 다시 측정
 - [x] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: 확인 완료 (2026-12-23, 위 "부위 영역 확인")
 - [ ] **portrait.jpg** (배포 전에 꼭): git에 없어서 새로 받은 환경에서는 `npm run build`가 실패함(`HomeView.vue`가 가져옴). 배포 서버에서 이미지도 못 만듦. 메인(`HomeView`)과 디자인 화면(`DesignView`) 예시 얼굴로 쓰는데 git에서 빠져 있음(.gitignore). 출처 확인 후 다시 넣거나 무료 라이선스 사진으로 교체 + 없을 때 깨지지 않게 처리. `public/guide/1~4.jpg`도 출처 확인
 - [ ] **data.sql 근거**: 노션 "Data- 포토샵 매핑표 / 시술 정리 > DB 참고용"(주미) 그대로. 그 표의 "원문" 출처가 없음 → 주미님께 확인, 주석에 출처·조사 날짜, 화면에 "일반적인 범위, 병원·개인마다 다름" 안내
