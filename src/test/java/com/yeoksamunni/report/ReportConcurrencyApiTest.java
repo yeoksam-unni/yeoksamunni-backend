@@ -75,6 +75,9 @@ class ReportConcurrencyApiTest {
                 email, new BCryptPasswordEncoder().encode(PASSWORD));
         memberId = jdbc.queryForObject("SELECT id FROM member WHERE email = ?", Long.class, email);
 
+        jdbc.update("INSERT INTO credit_ledger (member_id, type, amount, reason, ref_id) VALUES (?, 'GRANT', 50, 'signup', ?)",
+                memberId, "signup:" + memberId);
+
         member = new Browser(port);
         assertThat(member.post("/api/members/login", Map.of("email", email, "password", PASSWORD)).status()).isEqualTo(200);
     }
@@ -95,6 +98,25 @@ class ReportConcurrencyApiTest {
         assertSoftly(softly -> {
             softly.assertThat(reportCount()).as("저장된 리포트 수 (응답 %s)", statuses).isEqualTo(1);
             softly.assertThat(aiCalls("/report")).as("AI /report 호출 수").isEqualTo(1);
+            softly.assertThat(uses()).as("차감 횟수").isEqualTo(1);
+            softly.assertThat(balance()).as("잔액").isEqualTo(40);
+        });
+    }
+
+    @Test
+    void 잔액이_모자란데_스무_번_동시에_만들어도_음수가_되지_않는다() throws Exception {
+        jdbc.update("UPDATE credit_ledger SET amount = 15 WHERE member_id = ?", memberId);   // 한 번(10)만 가능
+
+        List<Integer> statuses = sendTogether(() -> member.post("/api/reports", createRequest(),
+                "Idempotency-Key", UUID.randomUUID().toString()).status());
+
+        assertSoftly(softly -> {
+            softly.assertThat(statuses).as("통과").filteredOn(s -> s == 201).hasSize(1);
+            softly.assertThat(statuses).as("크레딧 부족").filteredOn(s -> s == 402).hasSize(19);
+            softly.assertThat(reportCount()).as("저장된 리포트 수").isEqualTo(1);
+            softly.assertThat(aiCalls("/report")).as("AI /report 호출 수").isEqualTo(1);
+            softly.assertThat(uses()).as("차감 횟수").isEqualTo(1);
+            softly.assertThat(balance()).as("잔액").isEqualTo(5);
         });
     }
 
@@ -110,6 +132,8 @@ class ReportConcurrencyApiTest {
             softly.assertThat(statuses).as("거절").filteredOn(s -> s >= 400 && s < 500).hasSize(17);
             softly.assertThat(jdbc.queryForObject("SELECT pursuit_retry FROM report WHERE id = ?", Integer.class, reportId))
                     .as("pursuit_retry").isEqualTo(3);
+            softly.assertThat(uses()).as("차감 횟수").isEqualTo(3);
+            softly.assertThat(balance()).as("잔액").isEqualTo(44);
         });
     }
 
@@ -166,6 +190,14 @@ class ReportConcurrencyApiTest {
 
     private int reportCount() {
         return jdbc.queryForObject("SELECT COUNT(*) FROM report WHERE member_id = ?", Integer.class, memberId);
+    }
+
+    private int uses() {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM credit_ledger WHERE member_id = ? AND type = 'USE'", Integer.class, memberId);
+    }
+
+    private int balance() {
+        return jdbc.queryForObject("SELECT SUM(amount) FROM credit_ledger WHERE member_id = ?", Integer.class, memberId);
     }
 
     private static int aiCalls(String path) {

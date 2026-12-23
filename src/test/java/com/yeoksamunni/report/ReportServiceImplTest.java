@@ -5,6 +5,7 @@ import com.yeoksamunni.catalog.dto.ProcedureRow;
 import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
+import com.yeoksamunni.credit.CreditService;
 import com.yeoksamunni.face.dto.AiMood;
 import com.yeoksamunni.face.dto.AiReport;
 import com.yeoksamunni.face.service.AiEngineClient;
@@ -21,6 +22,7 @@ import org.springframework.http.HttpStatus;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -39,7 +41,11 @@ class ReportServiceImplTest {
         reportDao = mock(ReportDao.class);
         catalogDao = mock(CatalogDao.class);
         ai = mock(AiEngineClient.class);
-        reportService = new ReportServiceImpl(reportDao, catalogDao, ai, new ReportSaver(reportDao));
+        // 차감과 환불은 ReportCreditApiTest에서 확인. 여기서는 AI 호출만 그대로 실행
+        CreditService credits = mock(CreditService.class);
+        when(credits.use(any(), any(), any(), any())).thenAnswer(inv -> inv.<Supplier<?>>getArgument(3).get());
+        when(credits.use(any(), any(), any(), any(), any())).thenAnswer(inv -> inv.<Supplier<?>>getArgument(3).get());
+        reportService = new ReportServiceImpl(reportDao, catalogDao, ai, new ReportSaver(reportDao), credits);
     }
 
     private static ReportCreateRequest request(boolean consent, EditItem... edits) {

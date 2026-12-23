@@ -6,6 +6,8 @@ import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.common.exception.ApiException;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
+import com.yeoksamunni.credit.CreditFeature;
+import com.yeoksamunni.credit.CreditService;
 import com.yeoksamunni.face.dto.AiFaceShape;
 import com.yeoksamunni.face.dto.AiMood;
 import com.yeoksamunni.face.dto.AiReport;
@@ -44,10 +46,12 @@ public class ReportServiceImpl implements ReportService {
     private final CatalogDao catalogDao;
     private final AiEngineClient aiEngineClient;
     private final ReportSaver reportSaver;
+    private final CreditService credits;
 
     @Override
     public ReportDetailResponse create(Long memberId, ReportCreateRequest request) {
-        return getReport(memberId, generate(memberId, null, request));
+        Long id = credits.use(memberId, CreditFeature.REPORT, null, () -> generate(memberId, null, request));
+        return getReport(memberId, id);
     }
 
     // AI를 기다리는 동안 DB 연결을 잡지 않고, 키가 바로 커밋되도록 @Transactional을 붙이지 않음
@@ -80,10 +84,11 @@ public class ReportServiceImpl implements ReportService {
             }
         }
 
-        // 2. 만들기. 키 완료 처리는 저장과 한 트랜잭션 (ReportSaver)
+        // 2. 차감하고 만들기. 저장까지 실패하면 환불. 키 완료 처리는 저장과 한 트랜잭션 (ReportSaver)
+        //    잔액이 부족해도 요청 키가 풀리도록 차감도 try 안에서
         Long id;
         try {
-            id = generate(memberId, key, request);
+            id = credits.use(memberId, CreditFeature.REPORT, key, () -> generate(memberId, key, request));
         } catch (RuntimeException e) {
             reportDao.failRequest(memberId, key);       // 같은 키로 다시 시도할 수 있게
             throw e;
@@ -175,10 +180,13 @@ public class ReportServiceImpl implements ReportService {
             try {
                 Map<String, BigDecimal> edits = new LinkedHashMap<>();
                 reportDao.selectEdits(reportId).forEach(e -> edits.put(e.getFilterCode(), e.getStrength()));
-                report.setPursuitLine(aiEngineClient.pursuitMood(edits, types).line());
+                // AI가 준비된 문장으로 답했으면 환불
+                report.setPursuitLine(credits.use(memberId, CreditFeature.PURSUIT, null,
+                        () -> aiEngineClient.pursuitMood(edits, types),
+                        mood -> "fallback".equals(mood.source())).line());
             } catch (RuntimeException e) {
                 if (counted) {
-                    reportDao.decreasePursuitRetry(reportId);       // 문장을 못 받았으면 횟수를 돌려줌
+                    reportDao.decreasePursuitRetry(reportId);       // 문장을 못 받았으면 횟수를 돌려줌 (크레딧은 credits.use가 환불)
                 }
                 throw e;
             }

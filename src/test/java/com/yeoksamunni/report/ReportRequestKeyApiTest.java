@@ -91,6 +91,7 @@ class ReportRequestKeyApiTest extends ApiTest {
         create(member, "key-1", "제목");
         jdbc.update("DELETE FROM report");
         jdbc.update("UPDATE report_request SET status = 'PROCESSING', report_id = NULL, updated_at = NOW() - INTERVAL 6 MINUTE");
+        jdbc.update("UPDATE credit_use SET status = 'PROCESSING', updated_at = NOW() - INTERVAL 6 MINUTE");
         when(aiEngineClient.report(any(), any(), any(), any(), any())).thenAnswer(call -> {
             Thread.sleep(500);
             return REPORT;
@@ -101,6 +102,7 @@ class ReportRequestKeyApiTest extends ApiTest {
                     .<Callable<Integer>>mapToObj(i -> () -> create(member, "key-1", "제목").status()).toList());
         }
         aiReportCalled(2); // 처음 1번 + 다시 처리 1번
+        assertThat(count("SELECT SUM(amount) FROM credit_ledger")).isEqualTo(40); // 멈춘 차감은 환불하고 한 번만 다시 차감
         assertThat(count("SELECT COUNT(*) FROM report")).isEqualTo(1);
     }
 

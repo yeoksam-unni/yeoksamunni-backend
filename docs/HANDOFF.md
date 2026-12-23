@@ -107,27 +107,17 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 - [ ] 낮음: `report_request`의 오래된 줄 정리가 없음
 
 ## AI 크레딧 + 테스트 결제 (2026-12-23, PROMPTS 9번)
-- **차감**: `credits.use(회원, 기능, 요청 키, () -> AI 호출)` 하나로 차감 → 호출 → 실패하면 환불. 챗봇(`ChatService`)에 연결함
+- **차감**: `credits.use(회원, 기능, 요청 키, () -> AI 호출)` 하나로 차감 → 호출 → 실패하면 환불. 챗봇(`ChatService`), 리포트(`ReportServiceImpl`)에 연결함
 - **동시성**: 회원 행을 `SELECT ... FOR UPDATE`로 잠그고 합계를 확인한 뒤 USE를 넣고 커밋. AI는 그 뒤에 부름. 조건부 INSERT는 기본 격리 수준에서 데드락이 날 수 있고, READ COMMITTED에서는 음수가 될 수 있어서 쓰지 않음
 - `credit_use`: 차감한 뒤 서버가 죽은 것을 찾으려고 둠. 10분 넘게 PROCESSING이면 자동 환불
 - **결제**: 주문 READY → CONFIRMING → DONE/FAILED. 결과를 모르면(타임아웃 등) 실패로 하지 않고 1분마다 토스에 조회. 승인은 로그인 없이도 받고 크레딧은 주문한 회원에게
 - 기존 회원에게는 서버를 켤 때 기본 크레딧을 한 번 지급
 
-### 기림이 직접 할 것: `ReportServiceImpl`에 차감 연결
-연결 전까지 리포트 생성과 다른 문장 보기는 무료. 아래대로 넣으면 리포트 테스트가 모두 통과하는 것을 복사본에서 확인함
-1. 필드 추가: `private final CreditService credits;`
-2. `create(memberId, request)`: `generate(memberId, null, request)` → `credits.use(memberId, CreditFeature.REPORT, null, () -> generate(memberId, null, request))`
-3. `create(memberId, requestKey, request)`의 `try` 안: `id = credits.use(memberId, CreditFeature.REPORT, key, () -> generate(memberId, key, request));` (잔액이 부족해도 요청 키가 FAILED로 풀리도록 `try` 안에)
-4. `updatePursuit`의 `try` 안. 준비된 문장이면 환불
-   ```java
-   report.setPursuitLine(credits.use(memberId, CreditFeature.PURSUIT, null,
-           () -> aiEngineClient.pursuitMood(edits, types),
-           mood -> "fallback".equals(mood.source())).line());
-   ```
-5. 테스트 세 곳
-   - `ReportServiceImplTest`: 생성자에 `mock(CreditService.class)` 추가하고, `use(...)`(인자 4개, 5개)가 4번째 인자 `Supplier`를 그대로 실행하게
-   - `ReportConcurrencyApiTest`: 회원을 SQL로 직접 만들어 크레딧이 없음 → `credit_ledger`에 GRANT 50 넣기
-   - `ReportRequestKeyApiTest`의 "멈춘 요청": `report_request`처럼 `credit_use`도 PROCESSING, 6분 전으로
+### `ReportServiceImpl` 차감 연결 (2026-12-23 완료)
+- 리포트 생성 10, 다른 문장 보기·분위기 바꾸기 2. 직접 쓴 문장은 무료
+- 같은 요청 키 재전송, 409, COMPLETED 재반환은 차감 전에 끝남. 잔액 부족(402)이면 요청 키가 FAILED로 풀려서 충전 후 같은 키로 다시 가능
+- AI나 저장이 실패하면 환불. 다른 문장 보기는 횟수도 같이 돌려줌. 준비된 문장(`fallback`)이면 크레딧만 돌려줌
+- 확인: `ReportCreditApiTest`(상태별), `ReportConcurrencyApiTest`(같은 키 20건 → 차감 1번, 잔액 15에서 20건 → 1건 통과·잔액 5)
 
 ### 10번(내 GMS 키)에서 바꿀 곳
 - `CreditPricing.priceOf()`만 `new Price(0, "own-key")`를 돌려주게 하면 차감 0. 원장에 USE 0이 남음
