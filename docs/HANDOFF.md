@@ -77,6 +77,19 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 | 다른 문장 보기(한도 3) 20건 동시 | 20건 모두 통과, DB 남은 횟수 2 (갱신 손실) |
 | 지금 분위기(`/mood/now`) 실패 | 리포트 전체 503, 저장 0 |
 
+## 문제 재현 테스트 (2026-12-23, PROMPTS 6번)
+`ReportConcurrencyApiTest`. AI 서버만 WireMock(응답 지연 1초)으로 대신하고 `yeoksam_test` DB에 진짜 요청을 보냄. 서비스 코드는 그대로.
+
+| 테스트 | 기대 | 지금 (실패) |
+| --- | --- | --- |
+| 같은 `Idempotency-Key`로 리포트 생성 20건 동시 | 리포트 1개, AI `/report` 1번 | 20개, 20번 |
+| 다른 문장 보기 20건 동시 | 3건 통과, 17건 거절(4xx), `pursuit_retry` 3 | 20건 통과, `pursuit_retry` 1 |
+| `/mood/now`만 500 | 201, 저장된 리포트의 `now_mood`는 null | 503, 저장 0 |
+
+- 하나씩 돌리기: `./mvnw test -Dtest=ReportConcurrencyApiTest`
+- **`test/report-concurrency` 브랜치에만 커밋함.** 7번에서 셋 다 통과하면 main에 병합하고 push. 그 전에는 이 브랜치에서 `./mvnw test`가 실패하는 것이 정상
+- 같은 키로 겹친 요청의 응답 코드는 정하지 않음 (리포트 수와 AI 호출 수만 확인). 7번에서 정하기
+
 ## 남은 일
 - [ ] **리포트 재시도 한도·멱등성·지금 분위기 실패 처리** (`ReportServiceImpl`): **기림이 직접 구현 예정. 건드리지 말 것.** 구현 후 위와 같은 조건으로 다시 측정
 - [x] **화면 `areas.js`를 AI 응답 regions로 바꾸기**: 확인 완료 (2026-12-23, 위 "부위 영역 확인")
