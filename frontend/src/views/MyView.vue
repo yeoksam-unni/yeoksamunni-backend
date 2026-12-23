@@ -135,7 +135,7 @@ async function onLogout() {
       </template>
       <button v-if="member && !member.guest" class="text sub withdraw" @click="withdrawDialog.open()">회원 탈퇴</button>
     </div>
-    <WithdrawDialog ref="withdrawDialog" @done="goLogin({ left: 1 })" />
+    <WithdrawDialog ref="withdrawDialog" @done="goLogin('/opening')" />
     <TabBar />
   </main>
 </template>

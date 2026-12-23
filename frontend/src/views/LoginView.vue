@@ -31,7 +31,6 @@ async function submit() {
       <h1>사진 한 장으로 쁘띠 시술 효과를 미리 보는 서비스</h1>
 
       <p v-if="$route.query.changed" class="sub small" role="status">비밀번호를 바꿨어요. 새 비밀번호로 로그인해주세요.</p>
-      <p v-if="$route.query.left" class="sub small" role="status">탈퇴했어요. 회원 정보와 기록을 모두 삭제했어요.</p>
       <label>
         이메일
         <input v-model="form.email" type="email" autocomplete="email" required />
