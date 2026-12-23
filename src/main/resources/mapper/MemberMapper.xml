@@ -3,8 +3,8 @@
 <mapper namespace="com.yeoksamunni.member.dao.MemberDao">
 
     <insert id="insert" parameterType="com.yeoksamunni.member.dto.Member" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO member (email, password, nickname, gender, phone)
-        VALUES (#{email}, #{password}, #{nickname}, #{gender}, #{phone})
+        INSERT INTO member (email, password, nickname, gender, phone, privacy_agreed_at)
+        VALUES (#{email}, #{password}, #{nickname}, #{gender}, #{phone}, NOW())
     </insert>
 
     <select id="selectByEmail" parameterType="string" resultType="com.yeoksamunni.member.dto.Member">
@@ -14,7 +14,7 @@
     </select>
 
     <select id="selectById" parameterType="long" resultType="com.yeoksamunni.member.dto.Member">
-        SELECT id, email, password, nickname, gender, created_at
+        SELECT id, email, password, nickname, gender, phone, is_guest AS guest, created_at
         FROM member
         WHERE id = #{id}
     </select>
@@ -29,7 +29,7 @@
     <update id="convertGuest" parameterType="com.yeoksamunni.member.dto.Member">
         UPDATE member
         SET email = #{email}, password = #{password}, nickname = #{nickname}, gender = #{gender},
-            phone = #{phone}, is_guest = 0
+            phone = #{phone}, privacy_agreed_at = NOW(), is_guest = 0
         WHERE id = #{id} AND is_guest = 1 AND created_at &gt;= NOW() - INTERVAL 24 HOUR
     </update>
 
@@ -37,6 +37,12 @@
         UPDATE member
         SET password = #{password}, password_changed_at = #{changedAt}
         WHERE email = #{email}
+    </update>
+
+    <update id="updatePhone">
+        UPDATE member
+        SET phone = #{phone}
+        WHERE id = #{id} AND is_guest = 0
     </update>
 
     <!-- 로그인이 필요한 요청마다 확인 -->

@@ -11,5 +11,10 @@ public interface MemberService {
 
     MemberResponse login(LoginRequest request);
 
+    // 본인 전화번호. 게스트는 쓸 수 없음
+    String phone(Long memberId);
+
+    String changePhone(Long memberId, String phone);
+
     void resetPassword(String verifiedEmail, String newPassword);
 }

@@ -32,8 +32,8 @@
 
 ### 2. 회원 (세션 로그인, 이메일 인증, 게스트)
 - 화면: `/signup`(이메일 → 인증번호 → 정보 입력), `/login`, `/password`(비밀번호 찾기), 둘러보기 버튼은 `/opening`·`/login`, 로그아웃은 `/my`
-- API: `POST /api/auth/email/send`·`verify`, `GET /api/auth/email/status`, `POST /api/members/signup`·`login`·`logout`·`guest`·`password/reset`, `GET /api/members/me`
-- 테이블: `member`(비밀번호는 BCrypt, 게스트는 `is_guest`, 전화번호 `phone`은 가입할 때 필수·게스트는 NULL), `email_verification`, `email_send_limit`, `guest_usage`, `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`(세션 14일)
+- API: `POST /api/auth/email/send`·`verify`, `GET /api/auth/email/status`, `POST /api/members/signup`·`login`·`logout`·`guest`·`password/reset`, `GET /api/members/me`, `GET·PUT /api/members/me/phone`
+- 테이블: `member`(비밀번호는 BCrypt, 게스트는 `is_guest`, 전화번호 `phone`은 가입할 때 필수·게스트는 NULL, 동의 시각 `privacy_agreed_at`), `email_verification`, `email_send_limit`, `guest_usage`, `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`(세션 14일)
 - 외부 호출: Gmail SMTP
 - 담당: 기림. 회원 응답은 관상에 성별을 넘기면서 주미도 수정함(`11a0cc2`). 구조 설명은 [AUTH.md](AUTH.md)
 

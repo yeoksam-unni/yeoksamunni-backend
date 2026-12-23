@@ -89,7 +89,7 @@ public abstract class ApiTest {
     }
 
     protected static Map<String, Object> signupForm() {
-        return Map.of("password", PASSWORD, "nickname", "기림", "gender", "F", "phone", "010-1234-5678");
+        return Map.of("password", PASSWORD, "nickname", "기림", "gender", "F", "phone", "010-1234-5678", "privacyAgreed", true);
     }
 
     protected static Map<String, Object> loginForm(String email, String password) {

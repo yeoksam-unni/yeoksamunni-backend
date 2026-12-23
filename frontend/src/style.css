@@ -110,6 +110,13 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .swap:disabled { color: var(--text-sub); }
 .swap { min-height: 44px; display: grid; place-items: center; color: var(--primary); font-size: 14px; font-weight: 600; text-decoration: none; }
 
+.consent { padding: 16px 16px 6px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.consent h2 { font-size: 14px; line-height: 20px; }
+.consent .facts { margin: 8px 0 6px; }
+.consent .check { font-size: 14px; }
+.phone-number + .two { grid-template-columns: 1fr 1.5fr; margin-bottom: 12px; }
+.phone-number { font-size: 28px; line-height: 40px; font-weight: 700; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 /* 메인 */
 .home h2 { margin: 32px 0 12px; }
 .start { position: relative; display: block; margin-top: 20px; border-radius: 16px; overflow: hidden; }
@@ -210,6 +217,8 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bord
 .home .title-row { margin: 24px 0 0; }
 .home .title-row h2 { margin: 0; }
 .title-row .text { flex: none; margin-right: -12px; }
+.home .phone-row { margin: 0; }
+.phone-actions { margin: 8px 0; }
 .links { display: grid; }
 .links li { border-bottom: 1px solid var(--border); }
 .links a, .links li > button { display: grid; gap: 2px; width: 100%; min-height: 56px; align-content: center; padding: 12px 0; text-align: left; font-size: 14px; line-height: 20px; }
@@ -228,8 +237,8 @@ input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border: 0; bord
 .form textarea { height: auto; padding: 12px 16px; line-height: 24px; resize: vertical; }
 .form fieldset { border: 0; padding: 0; margin: 0 0 16px; display: flex; flex-wrap: wrap; gap: 0 24px; }
 .form legend { padding: 0; font-size: 14px; font-weight: 600; }
-.form .check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 0; padding: 10px 0; font-size: 16px; line-height: 24px; font-weight: 400; }
-.form .check input { flex: none; width: 22px; height: 22px; margin: 1px 0; accent-color: var(--primary); }
+.auth .check, .form .check { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 0; padding: 10px 0; font-size: 16px; line-height: 24px; font-weight: 400; }
+.auth .check input, .form .check input { flex: none; width: 22px; height: 22px; margin: 1px 0; padding: 0; accent-color: var(--primary); }
 .check small { display: block; font-size: 13px; line-height: 18px; }
 .inline, .ask { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
 .ask .btn { width: 84px; height: 48px; }

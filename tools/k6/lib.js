@@ -12,7 +12,7 @@ export function login() {
   const password = 'password123'
   const verified = http.post(`${API}/api/auth/email/test-verify`, JSON.stringify({ email }), { headers: JSON_HEADERS })
   if (verified.status !== 204) throw new Error(`인증 건너뛰기 실패(${verified.status}). Spring을 SPRING_PROFILES_ACTIVE=local 로 켰는지 확인하세요`)
-  http.post(`${API}/api/members/signup`, JSON.stringify({ password, nickname: 'k6', gender: 'F', phone: '01000000000' }), { headers: JSON_HEADERS })
+  http.post(`${API}/api/members/signup`, JSON.stringify({ password, nickname: 'k6', gender: 'F', phone: '01000000000', privacyAgreed: true }), { headers: JSON_HEADERS })
   const res = http.post(`${API}/api/members/login`, JSON.stringify({ email, password }), { headers: JSON_HEADERS })
   const session = res.cookies.JSESSIONID && res.cookies.JSESSIONID[0].value
   if (!session) throw new Error(`로그인 실패: ${res.status} ${res.body}`)

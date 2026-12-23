@@ -72,6 +72,7 @@ class EmailAuthApiTest extends ApiTest {
         Map<String, Object> missing = new HashMap<>(signupForm());
         missing.remove("phone");
         assertThat(browser.post("/api/members/signup", missing).code()).isEqualTo("INVALID_INPUT");
+        assertThat(count("SELECT COUNT(*) FROM member")).isZero();
 
         Browser.Result joined = browser.post("/api/members/signup", signupForm());
         assertThat(joined.status()).isEqualTo(201);

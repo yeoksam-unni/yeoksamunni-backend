@@ -1,5 +1,6 @@
 package com.yeoksamunni.member.service;
 
+import com.yeoksamunni.common.exception.ApiException;
 import com.yeoksamunni.common.exception.DuplicateEmailException;
 import com.yeoksamunni.common.exception.LoginFailException;
 import com.yeoksamunni.member.dao.MemberDao;
@@ -9,6 +10,7 @@ import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,7 +37,7 @@ public class MemberServiceImpl implements MemberService {
         member.setPassword(passwordEncoder.encode(request.getPassword())); // 평문 저장 X
         member.setNickname(request.getNickname());
         member.setGender(request.getGender());
-        member.setPhone(request.getPhone().replaceAll("\\D", ""));
+        member.setPhone(digits(request.getPhone()));
         try {
             member.setId(guestId);
             if (guestId == null || memberDao.convertGuest(member) == 0) {
@@ -58,6 +60,33 @@ public class MemberServiceImpl implements MemberService {
             throw new LoginFailException();
         }
         return MemberResponse.from(member);
+    }
+
+    @Override
+    public String phone(Long memberId) {
+        Member member = memberDao.selectById(memberId);
+        if (member == null || member.isGuest()) {
+            throw memberOnly();
+        }
+        return member.getPhone();
+    }
+
+    @Override
+    public String changePhone(Long memberId, String phone) {
+        String digits = digits(phone);
+        // 같은 번호로 저장해도 1 (MySQL 드라이버는 바뀐 줄이 아니라 찾은 줄을 셈)
+        if (memberDao.updatePhone(memberId, digits) == 0) {
+            throw memberOnly();
+        }
+        return digits;
+    }
+
+    private static String digits(String phone) {
+        return phone.replaceAll("\\D", "");
+    }
+
+    private static ApiException memberOnly() {
+        return new ApiException(HttpStatus.FORBIDDEN, "MEMBER_ONLY", "전화번호는 가입할 때 입력할 수 있어요");
     }
 
     // 바꾸기 전에 로그인한 세션은 모두 끊김 (LoginInterceptor에서 확인)

@@ -6,6 +6,8 @@ import com.yeoksamunni.common.session.LoginSession;
 import com.yeoksamunni.member.dto.LoginRequest;
 import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.PasswordResetRequest;
+import com.yeoksamunni.member.dto.PhoneRequest;
+import com.yeoksamunni.member.dto.PhoneResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
 import com.yeoksamunni.member.service.MemberService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -67,5 +69,19 @@ public class MemberController {
     public ResponseEntity<MemberResponse> me(
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember) {
         return ResponseEntity.ok(loginMember);
+    }
+
+    // 내 전화번호 보기·바꾸기 (마이페이지)
+    @GetMapping("/me/phone")
+    public PhoneResponse phone(
+            @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember) {
+        return new PhoneResponse(memberService.phone(loginMember.getId()));
+    }
+
+    @PutMapping("/me/phone")
+    public PhoneResponse changePhone(
+            @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
+            @Valid @RequestBody PhoneRequest request) {
+        return new PhoneResponse(memberService.changePhone(loginMember.getId(), request.phone()));
     }
 }

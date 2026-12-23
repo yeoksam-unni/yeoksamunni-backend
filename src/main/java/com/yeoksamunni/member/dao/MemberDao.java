@@ -23,5 +23,8 @@ public interface MemberDao {
     int updatePassword(@Param("email") String email, @Param("password") String password,
                        @Param("changedAt") LocalDateTime changedAt);
 
+    // 게스트는 바꾸지 않음
+    int updatePhone(@Param("id") Long id, @Param("phone") String phone);
+
     LoginState selectLoginState(Long id);
 }
