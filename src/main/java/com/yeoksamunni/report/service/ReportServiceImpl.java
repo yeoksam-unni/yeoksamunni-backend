@@ -2,6 +2,7 @@ package com.yeoksamunni.report.service;
 
 import com.yeoksamunni.catalog.dao.CatalogDao;
 import com.yeoksamunni.catalog.dto.ProcedureRow;
+import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
 import com.yeoksamunni.face.dto.AiFaceShape;
@@ -13,6 +14,7 @@ import com.yeoksamunni.recommend.dto.EditItem;
 import com.yeoksamunni.report.dao.ReportDao;
 import com.yeoksamunni.report.dto.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +24,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class ReportServiceImpl implements ReportService {
@@ -161,13 +164,18 @@ public class ReportServiceImpl implements ReportService {
         return face.frontal() ? face.faceShape() : null;    // 고개가 돌아간 사진은 정확하지 않아서 뺌
     }
 
-    // 동의했을 때만 사진을 보냄. 실패해서 온 준비된 문장은 저장하지 않음
+    // 동의했을 때만 사진을 보냄. 선택 항목이라 실패하면 비워 두고 리포트는 계속 만듦 (AI가 준비된 문장을 준 경우도 비움)
     private String nowMood(ReportCreateRequest request) {
         if (!Boolean.TRUE.equals(request.moodConsent()) || request.image() == null) {
             return null;
         }
-        AiMood mood = aiEngineClient.nowMood(request.image());
-        return "llm".equals(mood.source()) ? mood.line() : null;
+        try {
+            AiMood mood = aiEngineClient.nowMood(request.image());
+            return "llm".equals(mood.source()) ? mood.line() : null;
+        } catch (AiEngineException e) {
+            log.warn("지금 분위기 실패, 비워 두고 저장: {}", e.getMessage());
+            return null;
+        }
     }
 
     // 비동기 호출에서 난 예외를 원래 예외로 다시 던짐 (GlobalExceptionHandler가 처리하도록)
