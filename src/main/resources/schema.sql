@@ -9,6 +9,30 @@ CREATE TABLE IF NOT EXISTS member (
     UNIQUE KEY uk_member_email (email)
 );
 
+-- 이메일 인증 코드. 코드는 BCrypt 해시로만 저장하고 가장 최근 것만 쓸 수 있음
+CREATE TABLE IF NOT EXISTS email_verification (
+    id          BIGINT       NOT NULL AUTO_INCREMENT,
+    email       VARCHAR(100) NOT NULL,
+    purpose     VARCHAR(20)  NOT NULL,                 -- SIGNUP / PASSWORD_RESET
+    code_hash   VARCHAR(100) NOT NULL,
+    expires_at  DATETIME     NOT NULL,                 -- 만든 뒤 10분
+    attempts    INT          NOT NULL DEFAULT 0,       -- 5가 되면 못 씀
+    used_at     DATETIME     NULL,
+    created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_ev_email (email, purpose, id),
+    KEY idx_ev_created (created_at)
+);
+
+-- 메일 발송 한도. 한 줄을 조건부 UPDATE 해서 동시에 눌러도 한도를 넘지 않음. email이 '*'인 줄은 서비스 전체
+CREATE TABLE IF NOT EXISTS email_send_limit (
+    email        VARCHAR(100) NOT NULL,
+    sent_date    DATE         NOT NULL,
+    sent_count   INT          NOT NULL DEFAULT 0,
+    last_sent_at DATETIME     NULL,
+    PRIMARY KEY (email)
+);
+
 -- =========================================================
 -- 매핑표 (부위 → 편집 필터 → 시술). 데이터는 data.sql
 -- =========================================================

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.auth.dao.EmailAuthDao">
+
+    <insert id="insertCode" parameterType="com.yeoksamunni.auth.dto.EmailVerification" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO email_verification (email, purpose, code_hash, expires_at)
+        VALUES (#{email}, #{purpose}, #{codeHash}, NOW() + INTERVAL 10 MINUTE)
+    </insert>
+
+    <select id="selectLatest" resultType="com.yeoksamunni.auth.dto.EmailVerification">
+        SELECT id, email, purpose, code_hash, attempts, expires_at &lt;= NOW() AS expired
+        FROM email_verification
+        WHERE email = #{email} AND purpose = #{purpose}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <update id="addAttempt">
+        UPDATE email_verification
+        SET attempts = attempts + 1
+        WHERE id = #{id} AND attempts &lt; #{maxAttempts} AND used_at IS NULL AND expires_at &gt; NOW()
+    </update>
+
+    <update id="markUsed">
+        UPDATE email_verification
+        SET used_at = NOW()
+        WHERE id = #{id} AND used_at IS NULL
+    </update>
+
+    <!-- INSERT IGNORE는 공유 잠금만 잡아서, 동시에 누르면 이어지는 UPDATE끼리 교착 상태가 됨 -->
+    <insert id="createLimitRow">
+        INSERT INTO email_send_limit (email, sent_date) VALUES (#{email}, CURDATE())
+        ON DUPLICATE KEY UPDATE email = email_send_limit.email
+    </insert>
+
+    <!-- SET은 왼쪽부터 계산됨: sent_count를 먼저 바꿔야 어제 날짜와 비교할 수 있음 -->
+    <update id="takeSend">
+        UPDATE email_send_limit
+        SET sent_count = IF(sent_date = CURDATE(), sent_count + 1, 1),
+            sent_date = CURDATE(),
+            last_sent_at = NOW()
+        WHERE email = #{email}
+          AND (last_sent_at IS NULL OR last_sent_at &lt;= NOW() - INTERVAL #{cooldownSeconds} SECOND)
+          AND (sent_date &lt;&gt; CURDATE() OR sent_count &lt; #{dailyLimit})
+    </update>
+
+    <delete id="deleteOldCodes">
+        DELETE FROM email_verification WHERE created_at &lt; NOW() - INTERVAL 1 DAY
+    </delete>
+
+    <delete id="deleteOldLimits">
+        DELETE FROM email_send_limit WHERE sent_date &lt; CURDATE() - INTERVAL 1 DAY
+    </delete>
+
+</mapper>

@@ -32,7 +32,6 @@ class MemberServiceImplTest {
 
     private SignupRequest signupRequest() {
         SignupRequest req = new SignupRequest();
-        req.setEmail("rim@ssafy.com");
         req.setPassword("password1234");
         req.setNickname("기림");
         req.setGender("F");
@@ -43,7 +42,7 @@ class MemberServiceImplTest {
     void 회원가입하면_비밀번호는_암호화되어_저장된다() {
         when(memberDao.countByEmail("rim@ssafy.com")).thenReturn(0);
 
-        memberService.signup(signupRequest());
+        memberService.signup("rim@ssafy.com", signupRequest());
 
         verify(memberDao).insert(argThat(m ->
                 !m.getPassword().equals("password1234")
@@ -55,7 +54,7 @@ class MemberServiceImplTest {
     void 이미_가입된_이메일이면_예외() {
         when(memberDao.countByEmail("rim@ssafy.com")).thenReturn(1);
 
-        assertThatThrownBy(() -> memberService.signup(signupRequest()))
+        assertThatThrownBy(() -> memberService.signup("rim@ssafy.com", signupRequest()))
                 .isInstanceOf(DuplicateEmailException.class);
         verify(memberDao, never()).insert(any());
     }

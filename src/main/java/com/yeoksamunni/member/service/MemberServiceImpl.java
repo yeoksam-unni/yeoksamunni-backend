@@ -8,6 +8,7 @@ import com.yeoksamunni.member.dto.Member;
 import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,17 +22,21 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     @Transactional
-    public MemberResponse signup(SignupRequest request) {
-        if (memberDao.countByEmail(request.getEmail()) > 0) {
+    public MemberResponse signup(String verifiedEmail, SignupRequest request) {
+        if (memberDao.countByEmail(verifiedEmail) > 0) {
             throw new DuplicateEmailException();
         }
 
         Member member = new Member();
-        member.setEmail(request.getEmail());
+        member.setEmail(verifiedEmail);
         member.setPassword(passwordEncoder.encode(request.getPassword())); // 평문 저장 X
         member.setNickname(request.getNickname());
         member.setGender(request.getGender());
-        memberDao.insert(member);
+        try {
+            memberDao.insert(member);
+        } catch (DuplicateKeyException e) { // 같은 메일로 동시에 가입한 경우
+            throw new DuplicateEmailException();
+        }
 
         return MemberResponse.from(member);
     }

@@ -85,6 +85,7 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 
 /* 로그인, 회원가입 */
 .auth .scroll { display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px; }
+.auth .fields { display: grid; gap: 16px; }
 .auth .scroll::before, .auth .scroll::after { content: ''; margin: auto; }
 .wordmark { color: var(--primary); font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -.04em; }
 .auth h1 { margin-bottom: 16px; font-size: 18px; line-height: 26px; font-weight: 500; }
@@ -101,6 +102,8 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 }
 .auth select:invalid { color: var(--text-sub); }
 .auth .btn { flex: none; margin-top: 8px; }
+.auth .code { height: 60px; font-size: 24px; font-weight: 700; letter-spacing: .3em; text-align: center; }
+.swap:disabled { color: var(--text-sub); }
 .swap { min-height: 44px; display: grid; place-items: center; color: var(--primary); font-size: 14px; font-weight: 600; text-decoration: none; }
 
 /* 메인 */

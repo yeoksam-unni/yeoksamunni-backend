@@ -1,11 +1,16 @@
 <script setup>
+// 이메일 → 인증번호 → 비밀번호·닉네임·성별
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { login, signup } from '../api'
+import { signup } from '../api'
+import EmailCode from '../components/EmailCode.vue'
+import { clearStep, loadStep } from '../emailStep'
 import { member } from '../member'
 
 const router = useRouter()
-const form = reactive({ nickname: '', email: '', password: '', gender: '' })
+const saved = loadStep('SIGNUP')
+const email = ref(saved?.step === 'done' ? saved.email : '') // 인증을 마친 이메일
+const form = reactive({ nickname: '', password: '', gender: '' })
 const error = ref('')
 const loading = ref(false)
 
@@ -13,12 +18,15 @@ async function submit() {
   error.value = ''
   loading.value = true
   try {
-    await signup(form)
-    // 가입만으로는 로그인되지 않아서 이어서 로그인
-    member.value = await login({ email: form.email, password: form.password })
+    member.value = await signup(form)
+    clearStep('SIGNUP')
     router.push('/')
   } catch (e) {
     error.value = e.message
+    if (e.code === 'EMAIL_NOT_VERIFIED') { // 인증한 지 오래됐으면 처음부터
+      clearStep('SIGNUP')
+      email.value = ''
+    }
   } finally {
     loading.value = false
   }
@@ -27,35 +35,42 @@ async function submit() {
 
 <template>
   <main class="screen auth">
-    <form class="scroll" @submit.prevent="submit">
+    <div class="scroll">
       <p class="wordmark">역삼언니</p>
       <h1>반가워요, 처음이죠?</h1>
 
-      <label>
-        닉네임
-        <input v-model="form.nickname" autocomplete="nickname" maxlength="30" required />
-      </label>
-      <label>
-        이메일
-        <input v-model="form.email" type="email" autocomplete="email" required />
-      </label>
-      <label>
-        비밀번호 (8자 이상)
-        <input v-model="form.password" type="password" autocomplete="new-password" minlength="8" maxlength="30" required />
-      </label>
-      <label>
-        성별
-        <!-- 화면에는 남자/여자, 서버에는 value(M/F)가 전송됨 -->
-        <select v-model="form.gender" required>
-          <option value="" disabled>선택해주세요</option>
-          <option value="F">여자</option>
-          <option value="M">남자</option>
-        </select>
-      </label>
+      <template v-if="!email">
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <EmailCode purpose="SIGNUP" @done="email = $event" />
+      </template>
 
-      <p v-if="error" class="error" role="alert">{{ error }}</p>
-      <button class="btn primary" :disabled="loading">{{ loading ? '가입하는 중' : '가입하고 시작하기' }}</button>
+      <form v-else class="fields" @submit.prevent="submit">
+        <label>
+          이메일 (인증 완료)
+          <input :value="email" type="email" autocomplete="username" readonly />
+        </label>
+        <label>
+          비밀번호 (8자 이상)
+          <input v-model="form.password" type="password" autocomplete="new-password" minlength="8" maxlength="30" required />
+        </label>
+        <label>
+          닉네임
+          <input v-model="form.nickname" autocomplete="nickname" maxlength="30" required />
+        </label>
+        <label>
+          성별
+          <!-- 화면에는 남자/여자, 서버에는 value(M/F)가 전송됨 -->
+          <select v-model="form.gender" required>
+            <option value="" disabled>선택해주세요</option>
+            <option value="F">여자</option>
+            <option value="M">남자</option>
+          </select>
+        </label>
+        <p v-if="error" class="error" role="alert">{{ error }}</p>
+        <button class="btn primary" :disabled="loading">{{ loading ? '가입하는 중' : '가입하고 시작하기' }}</button>
+      </form>
+
       <RouterLink class="swap" to="/login">이미 계정이 있어요</RouterLink>
-    </form>
+    </div>
   </main>
 </template>

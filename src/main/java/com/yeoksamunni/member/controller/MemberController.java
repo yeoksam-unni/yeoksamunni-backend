@@ -1,6 +1,8 @@
 package com.yeoksamunni.member.controller;
 
+import com.yeoksamunni.auth.dto.EmailPurpose;
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
+import com.yeoksamunni.common.session.LoginSession;
 import com.yeoksamunni.member.dto.LoginRequest;
 import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
@@ -20,10 +22,14 @@ public class MemberController {
 
     private final MemberService memberService;
 
-    // 회원가입
+    // 회원가입 → 바로 로그인된 상태가 됨. 이메일은 요청이 아니라 세션의 인증된 이메일을 씀
     @PostMapping("/signup")
-    public ResponseEntity<MemberResponse> signup(@Valid @RequestBody SignupRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(memberService.signup(request));
+    public ResponseEntity<MemberResponse> signup(@Valid @RequestBody SignupRequest request,
+                                                 HttpServletRequest httpRequest) {
+        String email = LoginSession.verifiedEmail(httpRequest, EmailPurpose.SIGNUP);
+        MemberResponse member = memberService.signup(email, request);
+        LoginSession.login(httpRequest, member);
+        return ResponseEntity.status(HttpStatus.CREATED).body(member);
     }
 
     // 로그인 → 세션에 회원 정보 저장 (JSESSIONID 쿠키 발급)
@@ -31,14 +37,7 @@ public class MemberController {
     public ResponseEntity<MemberResponse> login(@Valid @RequestBody LoginRequest request,
                                                 HttpServletRequest httpRequest) {
         MemberResponse member = memberService.login(request);
-
-        HttpSession oldSession = httpRequest.getSession(false);
-        if (oldSession != null) {
-            oldSession.invalidate(); // 세션 고정 공격 방지: 로그인할 때 새 세션 발급
-        }
-        HttpSession session = httpRequest.getSession(true);
-        session.setAttribute(LoginInterceptor.LOGIN_MEMBER, member);
-
+        LoginSession.login(httpRequest, member);
         return ResponseEntity.ok(member);
     }
 

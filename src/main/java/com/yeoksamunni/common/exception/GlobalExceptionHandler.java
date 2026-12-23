@@ -55,6 +55,12 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse("INVALID_INPUT", e.getMessage()));
     }
 
+    // 인증·한도처럼 상태와 코드를 직접 정하는 오류
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApi(ApiException e) {
+        return ResponseEntity.status(e.getStatus()).body(new ErrorResponse(e.getCode(), e.getMessage()));
+    }
+
     // AI 서버 호출 실패 → 400, 413, 422, 503
     @ExceptionHandler(AiEngineException.class)
     public ResponseEntity<ErrorResponse> handleAiEngine(AiEngineException e) {

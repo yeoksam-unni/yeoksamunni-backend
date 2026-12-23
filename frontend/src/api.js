@@ -25,12 +25,15 @@ async function request(method, url, body) {
     // 백엔드 ErrorResponse: { code, message }
     const error = new Error(data?.message ?? '서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.')
     error.status = res.status
+    error.code = data?.code
     throw error
   }
   return data
 }
 
 // 회원
+export const sendEmailCode = (email, purpose) => request('POST', '/auth/email/send', { email, purpose })
+export const verifyEmailCode = (email, purpose, code) => request('POST', '/auth/email/verify', { email, purpose, code })
 export const signup = (form) => request('POST', '/members/signup', form)
 export const login = (form) => request('POST', '/members/login', form)
 export const logout = () => request('POST', '/members/logout')

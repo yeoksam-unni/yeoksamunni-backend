@@ -6,7 +6,7 @@ import com.yeoksamunni.member.dto.SignupRequest;
 
 public interface MemberService {
 
-    MemberResponse signup(SignupRequest request);
+    MemberResponse signup(String verifiedEmail, SignupRequest request);
 
     MemberResponse login(LoginRequest request);
 }

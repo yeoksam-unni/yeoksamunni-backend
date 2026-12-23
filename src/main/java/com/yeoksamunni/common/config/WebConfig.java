@@ -35,6 +35,7 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
                         "/api/health",
+                        "/api/auth/**",             // 이메일 인증 코드
                         "/api/members/signup",
                         "/api/members/login",
                         "/api/members/logout",

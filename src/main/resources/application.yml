@@ -17,12 +17,35 @@ spring:
       max-file-size: 15MB
       max-request-size: 16MB
       file-size-threshold: 16MB   # 얼굴 사진을 임시 파일로도 남기지 않고 메모리에서만 처리
+  mail:                       # 인증 코드 발송. 값은 환경변수로만 (Gmail 주소와 앱 비밀번호)
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+  task:
+    execution:                # @Async 메일 발송용
+      pool:
+        core-size: 2
+        max-size: 2
+        queue-capacity: 100
   sql:
     init:
       mode: always            # 로컬 개발용: 실행할 때마다 schema.sql 실행 (IF NOT EXISTS라 데이터는 유지)
       schema-locations: classpath:schema.sql
       data-locations: classpath:data.sql   # 매핑표 기초 데이터 (ON DUPLICATE KEY UPDATE라 중복 없음)
       encoding: UTF-8
+
+management:
+  health:
+    mail:
+      enabled: false          # 상태 확인할 때마다 Gmail에 접속하지 않게
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -34,5 +57,9 @@ yeoksam:
   engine:                         # Python AI 서버 (yeoksamunni-AI 레포)
     url: ${ENGINE_URL:http://localhost:8000}
     key: ${ENGINE_KEY:local-dev-key}   # AI 서버의 ENGINE_KEY와 같아야 함
+  email:
+    cooldown-seconds: 60          # 같은 메일 재전송 간격
+    daily-per-email: 5            # 메일 하나당 하루 발송 수
+    daily-total: 300              # 서비스 전체 하루 발송 수 (Gmail 한도는 500)
   cors:
     allowed-origins: http://localhost:5173
