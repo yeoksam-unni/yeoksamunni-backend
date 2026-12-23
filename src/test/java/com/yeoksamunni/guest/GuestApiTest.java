@@ -100,7 +100,10 @@ class GuestApiTest extends ApiTest {
     @Test
     void 리포트는_두_번까지만_만들_수_있다() {
         for (int i = 0; i < 2; i++) assertThat(guest.post("/api/reports", REPORT).status()).isEqualTo(201);
-        assertThat(guest.post("/api/reports", REPORT).code()).isEqualTo("GUEST_LIMIT");
+        Browser.Result blocked = guest.post("/api/reports", REPORT);
+        assertThat(blocked.code()).isEqualTo("GUEST_LIMIT");
+        assertThat(blocked.body().path("message").asString())
+                .isEqualTo("리포트 만들기 기능은 게스트로 2번까지 쓸 수 있어요. 가입하면 계속 쓸 수 있어요");
         assertThat(guest.post("/api/%72eports", REPORT).code()).isEqualTo("GUEST_LIMIT"); // 주소를 바꿔 적어도 같음
         verify(aiEngineClient, times(2)).report(any(), any(), any(), any(), any());
     }

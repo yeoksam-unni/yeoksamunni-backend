@@ -34,7 +34,7 @@ public class GuestInterceptor implements HandlerInterceptor {
             guestDao.createUsage(guestId, feature);
             if (guestDao.takeUsage(guestId, feature, limit) == 0) {
                 throw new ApiException(HttpStatus.FORBIDDEN, "GUEST_LIMIT",
-                        "둘러보기에서는 " + feature.getLabel() + "를 " + limit + "번까지 할 수 있어요. 가입하면 이어서 쓸 수 있어요");
+                        feature.getLabel() + " 기능은 게스트로 " + limit + "번까지 쓸 수 있어요. 가입하면 계속 쓸 수 있어요");
             }
             request.setAttribute(TAKEN, feature);
         }
