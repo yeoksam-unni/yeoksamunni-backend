@@ -15,7 +15,9 @@ export const options = {
 
 export function setup() {
   const session = login()
-  const report = JSON.parse(http.post(`${API}/api/reports`, REPORT_BODY, params(session)).body)
+  const res = http.post(`${API}/api/reports`, REPORT_BODY, params(session))
+  if (res.status !== 200 && res.status !== 201) throw new Error(`준비용 리포트를 만들지 못했어요: ${res.status} ${res.body}`)
+  const report = JSON.parse(res.body)
   resetCount() // 리포트를 만들 때 부른 AI는 세지 않음
   return { session, id: report.id, types: report.pursuit ? report.pursuit.types : ['청순'] }
 }

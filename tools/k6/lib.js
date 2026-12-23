@@ -21,7 +21,8 @@ export function params(session) {
 }
 
 export function resetCount() {
-  http.post(`${FAKE}/count/reset`)
+  const res = http.post(`${FAKE}/count/reset`)
+  if (res.status !== 200) throw new Error(`가짜 AI 서버(${FAKE})에 연결하지 못했어요. 먼저 켜세요`)
 }
 
 export function aiCount() {
