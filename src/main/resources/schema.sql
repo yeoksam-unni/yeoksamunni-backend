@@ -273,6 +273,29 @@ CREATE TABLE IF NOT EXISTS report_request (
     CONSTRAINT fk_report_request_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );
 
+-- 리포트 링크를 보낸 기록. 받는 주소는 가린 것만, 링크 토큰은 SHA-256 해시만 저장
+CREATE TABLE IF NOT EXISTS report_send (
+    id           BIGINT       NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT       NOT NULL,
+    report_id    BIGINT       NOT NULL,
+    request_key  VARCHAR(64)  NOT NULL,
+    channel      VARCHAR(10)  NOT NULL,                 -- EMAIL (나중에 ALIMTALK)
+    recipient    VARCHAR(110) NOT NULL,                 -- 가린 주소
+    status       VARCHAR(10)  NOT NULL DEFAULT 'PENDING', -- PENDING / SENT / FAILED
+    account      VARCHAR(10)  NULL,                     -- 보낸 계정: PRIMARY(기본) / BACKUP(예비)
+    token_hash   CHAR(64)     NOT NULL,
+    expires_at   DATETIME     NOT NULL,                 -- 만든 뒤 24시간
+    created_at   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    finished_at  DATETIME     NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_send_request (member_id, request_key),
+    UNIQUE KEY uk_report_send_token (token_hash),
+    KEY idx_report_send_report (report_id, id),
+    KEY idx_report_send_created (created_at),
+    CONSTRAINT fk_report_send_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE,
+    CONSTRAINT fk_report_send_report FOREIGN KEY (report_id) REFERENCES report (id) ON DELETE CASCADE
+);
+
 -- 리포트에 대한 챗봇 대화. question은 전화번호·이메일 등을 가린 질문
 CREATE TABLE IF NOT EXISTS chat_message (
     id            BIGINT        NOT NULL AUTO_INCREMENT,

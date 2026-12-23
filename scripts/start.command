@@ -105,6 +105,15 @@ if ! grep -q '^MAIL_PASSWORD=.' "$BE/.env" 2>/dev/null; then
     read -r -s APP_PW; echo
     if [ -n "$APP_PW" ]; then
       (umask 077; printf 'MAIL_USERNAME=%s\nMAIL_PASSWORD=%s\n' "$MAIL" "${APP_PW// /}" >> "$BE/.env"); echo "저장했어요"
+      echo; echo "예비 Gmail도 등록할까요? (선택) 기본 Gmail이 막혔을 때만 써요. 주소를 입력하고 Enter (안 하려면 그냥 Enter)"
+      read -r MAIL
+      if [ -n "$MAIL" ]; then
+        echo "예비 Gmail의 앱 비밀번호 16자리를 붙여넣고 Enter (화면에는 안 보여요)"
+        read -r -s APP_PW; echo
+        if [ -n "$APP_PW" ]; then
+          (umask 077; printf 'MAIL2_USERNAME=%s\nMAIL2_PASSWORD=%s\n' "$MAIL" "${APP_PW// /}" >> "$BE/.env"); echo "예비 Gmail도 저장했어요"
+        fi
+      fi
     fi
     unset APP_PW
   fi
@@ -112,7 +121,9 @@ fi
 if grep -q '^MAIL_PASSWORD=.' "$BE/.env" 2>/dev/null; then
   MAIL_USERNAME="$(sed -n 's/^MAIL_USERNAME=//p' "$BE/.env" | tail -n 1)"
   MAIL_PASSWORD="$(sed -n 's/^MAIL_PASSWORD=//p' "$BE/.env" | tail -n 1)"
-  export MAIL_USERNAME MAIL_PASSWORD
+  MAIL2_USERNAME="$(sed -n 's/^MAIL2_USERNAME=//p' "$BE/.env" | tail -n 1 | tr -d '\r')"
+  MAIL2_PASSWORD="$(sed -n 's/^MAIL2_PASSWORD=//p' "$BE/.env" | tail -n 1 | tr -d '\r')"
+  export MAIL_USERNAME MAIL_PASSWORD MAIL2_USERNAME MAIL2_PASSWORD
 else echo "메일 설정이 없어서 회원가입과 비밀번호 찾기는 안 돼요. 로그인과 둘러보기(게스트)는 돼요"
 fi
 

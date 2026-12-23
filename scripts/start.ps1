@@ -156,13 +156,25 @@ if (-not ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^MAIL_PASSW
     if ($appPw) {
       [IO.File]::AppendAllText($mailFile, "MAIL_USERNAME=$mail`nMAIL_PASSWORD=$appPw`n", (New-Object Text.UTF8Encoding $false))
       Write-Host '저장했어요'
+      Write-Host ''
+      $mail2 = Read-Host '예비 Gmail도 등록할까요? (선택) 기본 Gmail이 막혔을 때만 써요. 주소를 입력하고 Enter (안 하려면 그냥 Enter)'
+      if ($mail2) {
+        $sec = Read-Host '예비 Gmail의 앱 비밀번호 16자리를 붙여넣고 Enter (화면에 안 보여요)' -AsSecureString
+        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec)
+        $appPw = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) -replace ' ', ''
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+        if ($appPw) {
+          [IO.File]::AppendAllText($mailFile, "MAIL2_USERNAME=$mail2`nMAIL2_PASSWORD=$appPw`n", (New-Object Text.UTF8Encoding $false))
+          Write-Host '예비 Gmail도 저장했어요'
+        }
+      }
     }
     Remove-Variable appPw
   }
 }
 if ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^MAIL_PASSWORD=.' $mailFile)) {
   foreach ($line in Get-Content $mailFile -Encoding UTF8) {
-    if ($line -match '^(MAIL_USERNAME|MAIL_PASSWORD)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
+    if ($line -match '^(MAIL2?_USERNAME|MAIL2?_PASSWORD)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
   }
 } else { Write-Host '메일 설정이 없어서 회원가입과 비밀번호 찾기는 안 돼요. 로그인과 둘러보기(게스트)는 돼요' }
 

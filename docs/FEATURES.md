@@ -70,7 +70,7 @@
 - 담당: 코드·SQL 기림 / 원본 노션 표 주미(HANDOFF.md 기준). 표의 근거 출처는 확인 필요
 
 ### 6. 상담 리포트
-- 화면: `/result`(만들기), `/reports/:id`(보기·수정·삭제), 목록은 `/my`
+- 화면: `/result`(만들기), `/reports/:id`(보기·수정·삭제·이메일로 받기), `/r/:token`(메일로 받은 링크), 목록은 `/my`
 - API와 AI 경로
 
   | API | AI 서버 | 비고 |
@@ -80,8 +80,10 @@
   | `PATCH /api/reports/{id}` | - | 소제목·메모 |
   | `PUT /api/reports/{id}/pursuit` | `/mood/pursuit` | 문장을 직접 쓰면 AI를 부르지 않음 |
   | `DELETE /api/reports/{id}` | - | |
+  | `POST /api/reports/{id}/email` | - | 24시간 링크를 Gmail로 보냄. 요청 키 필수 |
+  | `GET /api/shared-reports` | - | 메일 링크(`/r/:token`)용. 로그인 없이 토큰으로 그 리포트만, 메모는 뺌 |
 
-- 테이블: `report`, `report_edit`, `report_procedure`(저장 시점 추천), `report_question`. 이름 → id 변환에 `procedure_info`, 예전 리포트 가격에 `procedure_price`
+- 테이블: `report`, `report_edit`, `report_procedure`(저장 시점 추천), `report_question`, `report_send`(메일 발송 기록과 링크 토큰 해시). 이름 → id 변환에 `procedure_info`, 예전 리포트 가격에 `procedure_price`
 - GMS: `/mood/now`(동의했을 때만 원본 사진 전송), `/mood/pursuit`, `/report`의 이유·요약. 추천 자체는 규칙 계산(`recommend.py`). GMS만 실패하면 AI 서버가 준비된 문장으로 답함
 - 담당: 화면·백엔드 기림 / 추천·문장 생성 주미
 

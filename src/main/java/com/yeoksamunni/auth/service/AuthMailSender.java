@@ -1,14 +1,10 @@
 package com.yeoksamunni.auth.service;
 
 import com.yeoksamunni.auth.dto.EmailPurpose;
-import jakarta.mail.MessagingException;
+import com.yeoksamunni.mail.MailGateway;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
-import org.springframework.mail.MailSendException;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.springframework.stereotype.Component;
 
 // 메일 내용을 만들고 보냄. 실패하면 MailException. 다른 스레드에서 부르는 일과 결과 기록은 EmailDelivery가 함
@@ -16,20 +12,17 @@ import org.springframework.stereotype.Component;
 @Component
 public class AuthMailSender {
 
-    private final JavaMailSenderImpl mailSender;
-    private final String from;
+    private final MailGateway mail;
     private final boolean local;
 
-    public AuthMailSender(JavaMailSenderImpl mailSender, @Value("${spring.mail.username}") String from,
-                          Environment environment) {
-        this.mailSender = mailSender;
-        this.from = from;
+    public AuthMailSender(MailGateway mail, Environment environment) {
+        this.mail = mail;
         this.local = environment.acceptsProfiles(Profiles.of("local"));
     }
 
     // Gmail 설정이 없으면 보낼 수 없음. local 프로필에서는 메일 대신 로그에 남김
     public boolean available() {
-        return !from.isBlank() || local;
+        return mail.available() || local;
     }
 
     public void sendCode(String email, EmailPurpose purpose, String code) {
@@ -53,27 +46,17 @@ public class AuthMailSender {
     }
 
     private void send(String email, String subject, String text) {
-        if (from.isBlank()) {
+        if (!mail.available()) {
             log.info("[local] 메일 설정이 없어 로그로 대신함: {}", subject);
             return;
         }
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(email);
-        message.setSubject(subject);
-        message.setText(text);
-        mailSender.send(message);
+        mail.send(email, subject, text, null);
     }
 
     // 메일을 보내지 않고 접속과 로그인만 해 봄
     public void checkConnection() {
-        if (from.isBlank()) {
-            return;
-        }
-        try {
-            mailSender.testConnection();
-        } catch (MessagingException e) {
-            throw new MailSendException("메일 서버 연결 실패", e);
+        if (mail.available()) {
+            mail.checkConnection();
         }
     }
 }

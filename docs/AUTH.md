@@ -17,7 +17,7 @@ POST /api/members/me/withdraw    회원 탈퇴 {password}. 회원·기록·인�
 ```
 
 ```
-auth/                            인증번호: EmailAuthService(발급·확인), EmailSendLimiter(한도), EmailDelivery(@Async 발송·결과 기록), AuthMailSender(메일 내용)
+auth/                            인증번호: EmailAuthService(발급·확인), EmailSendLimiter(한도), EmailDelivery(@Async 발송·결과 기록), AuthMailSender(메일 내용). 실제 발송과 예비 계정 전환은 `mail/MailGateway`
 guest/                           GuestService(생성·정리), GuestInterceptor(횟수 제한), GuestIpLimiter
 member/                          회원가입, 로그인, 게스트 → 회원 전환, 비밀번호 변경
 common/session/LoginSession      세션에 넣고 빼는 곳. 권한이 바뀔 때마다 changeSessionId()

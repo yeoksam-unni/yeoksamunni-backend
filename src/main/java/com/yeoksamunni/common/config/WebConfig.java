@@ -9,6 +9,7 @@ import com.yeoksamunni.guest.GuestInterceptor;
 import com.yeoksamunni.guest.GuestProperties;
 import com.yeoksamunni.member.dao.MemberDao;
 import com.yeoksamunni.payment.PaymentProperties;
+import com.yeoksamunni.report.send.ReportSendProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -21,7 +22,8 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-@EnableConfigurationProperties({GuestProperties.class, CreditProperties.class, PaymentProperties.class})
+@EnableConfigurationProperties({GuestProperties.class, CreditProperties.class, PaymentProperties.class,
+        ReportSendProperties.class})
 @RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
 
@@ -36,6 +38,7 @@ public class WebConfig implements WebMvcConfigurer {
             "/api/members/logout",
             "/api/catalog/**",          // 매핑표 조회는 비로그인도 가능
             "/api/payments/confirm",    // 결제창에서 돌아온 곳에 로그인이 없을 수 있음 (PaymentService.confirm)
+            "/api/shared-reports",      // 메일로 받은 링크. 24시간 토큰으로 확인 (ReportSendService.open)
             "/api/recommendations"      // 저장 없는 추천 미리보기
     };
 

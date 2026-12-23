@@ -38,6 +38,8 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | POST | /api/auth/email/send | 인증번호 보내기 {email, purpose: SIGNUP 또는 PASSWORD_RESET} | X |
 | GET | /api/auth/email/status | 이 세션에서 보낸 메일의 발송 상태 (NONE, PENDING, SENT, FAILED) | X |
 | POST | /api/auth/email/verify | 인증번호 확인 {email, purpose, code} | X |
+| POST | /api/reports/{id}/email | 리포트 링크를 이메일로 받기 {email: 게스트만}, `Idempotency-Key` 필수 | O |
+| GET | /api/shared-reports | 메일로 받은 링크로 리포트 보기 (`X-Report-Token` 헤더, 24시간) | X |
 | POST | /api/members/signup | 회원가입 (이메일 인증 뒤, 바로 로그인됨) | X |
 | POST | /api/members/password/reset | 새 비밀번호 (이메일 인증 뒤) | X |
 | POST | /api/members/guest | 둘러보기: 게스트로 로그인 | X |
@@ -99,7 +101,9 @@ JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥
 ## 이메일 인증 (Gmail)
 환경변수 `MAIL_USERNAME`(Gmail 주소), `MAIL_PASSWORD`(앱 비밀번호 16자리)로만 설정합니다. 시작 스크립트가 물어보고 이 폴더의 `.env`에 저장합니다.
 - 앱 비밀번호: Google 계정 → 보안 → 2단계 인증 켜기 → 앱 비밀번호. 로그인 비밀번호가 아닙니다
-- 없으면 회원가입과 비밀번호 찾기가 안 되고, 로그인과 둘러보기는 됩니다
+- 없으면 회원가입, 비밀번호 찾기, 이메일로 리포트 받기가 안 되고, 로그인과 둘러보기는 됩니다
+- 예비 계정(선택): `MAIL2_USERNAME`, `MAIL2_PASSWORD`. 평소에는 기본 계정만 쓰고, 기본 계정이 인증 실패·한도 초과·연결 오류일 때만 예비 계정으로 다시 보냅니다
+- 리포트 메일의 링크 주소는 `APP_URL`(기본 http://localhost:5173, 배포는 `DOMAIN`으로 자동 설정). 로컬에서 보낸 링크는 그 컴퓨터에서만 열립니다
 - IntelliJ나 `./mvnw`로 직접 켤 때는 `.env`를 읽지 않으니 환경변수를 넣어주세요
 - 메일 없이 개발할 때: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` → 인증번호가 Spring 로그에 나옵니다. **배포와 시작 스크립트에서는 켜지 마세요** (인증을 건너뛰는 테스트용 API도 같이 켜짐)
 

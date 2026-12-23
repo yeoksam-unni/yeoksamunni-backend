@@ -21,6 +21,7 @@ import PostsView from './views/PostsView.vue'
 import PostView from './views/PostView.vue'
 import ReportView from './views/ReportView.vue'
 import ResultView from './views/ResultView.vue'
+import SharedReportView from './views/SharedReportView.vue'
 import SignupView from './views/SignupView.vue'
 
 const router = createRouter({
@@ -45,6 +46,7 @@ const router = createRouter({
     { path: '/result', component: ResultView },
     { path: '/reports/:id(\\d+)', component: ReportView, props: true },
     { path: '/reports/:id(\\d+)/chat', component: ChatView, props: true },
+    { path: '/r/:token', component: SharedReportView, props: true, meta: { open: true } }, // 메일로 받은 24시간 링크 (로그인 없이)
 
     // 수다방
     { path: '/posts', component: PostsView },

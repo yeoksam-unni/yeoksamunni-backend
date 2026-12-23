@@ -39,6 +39,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>
         </dependency>
+        <!-- 위에 이미 들어 있음. 메일 서버의 오류 코드를 보려고 직접 적음 (버전은 Spring Boot가 정함) -->
+        <dependency>
+            <groupId>org.eclipse.angus</groupId>
+            <artifactId>jakarta.mail</artifactId>
+        </dependency>
         <!-- MyBatis + MySQL -->
         <dependency>
             <groupId>org.mybatis.spring.boot</groupId>

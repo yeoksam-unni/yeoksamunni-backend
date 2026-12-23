@@ -73,6 +73,14 @@ yeoksam:
     own-key-enabled: ${OWN_GMS_KEY_ENABLED:false}   # AI 서버가 X-GMS-Key를 받은 뒤에 켤 것. 그 전에 켜면 차감은 0인데 서버 키로 호출됨
     url: https://gms.ssafy.io/gmsapi/api.anthropic.com   # 입력한 키 확인용
     model: ${GMS_MODEL:claude-opus-5-5}
+  app-url: ${APP_URL:http://localhost:5173}   # 메일에 넣을 화면 주소
+  mail:                           # 예비 Gmail. 기본 계정이 실패했을 때만 씀. 비우면 기본 계정만
+    backup-username: ${MAIL2_USERNAME:}
+    backup-password: ${MAIL2_PASSWORD:}
+  report-send:                    # 이메일로 리포트 받기
+    cooldown-seconds: 60          # 같은 리포트를 다시 보내기까지
+    daily-per-member: 10
+    daily-per-guest: 3
   email:
     cooldown-seconds: 60          # 같은 메일 재전송 간격
     daily-per-email: 5            # 메일 하나당 하루 발송 수

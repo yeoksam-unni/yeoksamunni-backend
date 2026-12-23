@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.report.send.ReportSendDao">
+
+    <select id="lockMember" resultType="long">
+        SELECT id FROM member WHERE id = #{memberId} FOR UPDATE
+    </select>
+
+    <!-- 두 계정의 제한 시간을 다 써도 3분은 넘지 않음 -->
+    <select id="selectByKey" resultType="com.yeoksamunni.report.send.ReportSend">
+        SELECT id, member_id, report_id, request_key, channel, recipient,
+               IF(status = 'PENDING' AND created_at &lt;= NOW() - INTERVAL 3 MINUTE, 'FAILED', status) AS status
+        FROM report_send
+        WHERE member_id = #{memberId} AND request_key = #{requestKey}
+    </select>
+
+    <select id="countRecent" resultType="int">
+        SELECT COUNT(*)
+        FROM report_send
+        WHERE report_id = #{reportId}
+          AND ((status = 'PENDING' AND created_at &gt; NOW() - INTERVAL 3 MINUTE)
+            OR (status = 'SENT' AND finished_at &gt; NOW() - INTERVAL #{cooldownSeconds} SECOND))
+    </select>
+
+    <select id="countToday" resultType="int">
+        SELECT COUNT(*)
+        FROM report_send
+        WHERE member_id = #{memberId} AND status &lt;&gt; 'FAILED' AND created_at &gt; NOW() - INTERVAL 1 DAY
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO report_send (member_id, report_id, request_key, channel, recipient, token_hash, expires_at)
+        VALUES (#{memberId}, #{reportId}, #{requestKey}, #{channel}, #{recipient}, #{tokenHash}, NOW() + INTERVAL 24 HOUR)
+    </insert>
+
+    <update id="markSent">
+        UPDATE report_send SET status = 'SENT', account = #{account}, finished_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="markFailed">
+        UPDATE report_send SET status = 'FAILED', finished_at = NOW() WHERE id = #{id}
+    </update>
+
+    <select id="selectByToken" resultType="com.yeoksamunni.report.send.ReportSend">
+        SELECT id, member_id, report_id
+        FROM report_send
+        WHERE token_hash = #{tokenHash} AND expires_at &gt; NOW()
+    </select>
+
+    <delete id="deleteOld">
+        DELETE FROM report_send WHERE created_at &lt; NOW() - INTERVAL 30 DAY
+    </delete>
+
+</mapper>

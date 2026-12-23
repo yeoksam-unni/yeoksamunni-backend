@@ -71,6 +71,9 @@ export const getReport = (id) => request('GET', `/reports/${id}`)
 export const updateReport = (id, body) => request('PATCH', `/reports/${id}`, body)
 export const updatePursuit = (id, body) => request('PUT', `/reports/${id}/pursuit`, body)
 export const deleteReport = (id) => request('DELETE', `/reports/${id}`)
+// 이메일로 링크 받기 { to: 가린 주소 }. email은 게스트만
+export const emailReport = (id, email, requestKey) => request('POST', `/reports/${id}/email`, { email }, { 'Idempotency-Key': requestKey })
+export const openSharedReport = (token) => request('GET', '/shared-reports', undefined, { 'X-Report-Token': token })
 
 // 챗봇, 피부과에서 물어볼 질문
 export const getChat = (id) => request('GET', `/reports/${id}/chat`)

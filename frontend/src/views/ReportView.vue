@@ -2,9 +2,11 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { deleteReport, getReport, updatePursuit, updateReport } from '../api'
+import EmailReport from '../components/EmailReport.vue'
 import FaceCanvas from '../components/FaceCanvas.vue'
+import ReportDetails from '../components/ReportDetails.vue'
 import StepNav from '../components/StepNav.vue'
-import { edited, face, filterName, image, loadRegions, reportId } from '../design'
+import { edited, face, image, loadRegions, reportId } from '../design'
 import { dateTimeText } from '../format'
 import { downloadReport } from '../report'
 
@@ -130,38 +132,20 @@ const remove = () => run('delete', async () => {
           </div>
         </template>
 
-        <h2>상담해볼 시술</h2>
-        <p v-if="!report.recommendations.length" class="sub">연결된 시술이 없어요. 상담 때 직접 물어보세요.</p>
-        <ul class="cards">
-          <li v-for="r in report.recommendations" :key="r.procedureId" class="card">
-            <small class="sub">{{ r.category }}</small>
-            <div class="title-row"><h3>{{ r.name }}</h3><span v-if="r.level" :class="['level', { strong: r.level === '추천' }]">{{ r.level }}</span></div>
-            <p>{{ r.reason ?? `${r.reasonFilters.map(filterName).join(', ')} 때문에 골랐어요` }}</p>
-            <dl class="facts">
-              <template v-if="r.cost"><dt>비용</dt><dd>약 {{ r.cost }}<template v-if="r.costBasis"> ({{ r.costBasis }})</template></dd></template>
-              <dt>유지기간</dt><dd>{{ r.duration ?? '상담 때 확인' }}</dd>
-              <dt>회복기간</dt><dd>{{ r.downtime ?? '상담 때 확인' }}</dd>
-            </dl>
-            <p v-if="r.alternatives.length" class="sub">비슷한 시술: {{ r.alternatives.join(', ') }}</p>
-          </li>
-        </ul>
-
-        <template v-if="report.questions.length">
-          <h2>피부과에서 물어볼 질문</h2>
-          <ul class="questions"><li v-for="q in report.questions" :key="q.question">{{ q.question }}</li></ul>
-        </template>
-
-        <p class="notice sub">{{ report.notice }} 편집한 사진은 시뮬레이션이라 실제 결과와 달라요.</p>
+        <ReportDetails :report="report" />
       </template>
     </div>
 
     <div class="dock">
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <p v-else-if="message" class="small" role="status">{{ message }}</p>
-      <div v-if="report" class="two">
-        <button class="btn line" :disabled="!!busy" @click="download">{{ busy === 'pdf' ? '만드는 중' : 'PDF 받기' }}</button>
+      <template v-if="report">
+        <div class="two">
+          <button class="btn line" :disabled="!!busy" @click="download">{{ busy === 'pdf' ? '만드는 중' : 'PDF 받기' }}</button>
+          <EmailReport :id="id" :disabled="!!busy" @start="error = message = ''" @done="message = $event" @fail="error = $event" />
+        </div>
         <RouterLink class="btn primary" :to="`/reports/${id}/chat`">궁금한 점 물어보기</RouterLink>
-      </div>
+      </template>
     </div>
   </main>
 </template>
