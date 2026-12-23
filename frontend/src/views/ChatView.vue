@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { askChat, getChat, getReport } from '../api'
 import StepNav from '../components/StepNav.vue'
+import { newKey } from '../requestKey'
 import { downloadReport } from '../report'
 
 const props = defineProps({ id: String })
@@ -30,6 +31,17 @@ onMounted(async () => {
   }
 })
 
+// 실패해서 같은 질문을 다시 보내면 같은 키를 써서, 답은 만들어졌는데 연결만 끊긴 경우 크레딧을 또 쓰지 않음
+let lastQuestion = ''
+let requestKey = ''
+function keyFor(question) {
+  if (question !== lastQuestion) {
+    lastQuestion = question
+    requestKey = newKey()
+  }
+  return requestKey
+}
+
 async function ask(question) {
   question = question.trim()
   if (!question || pending.value) return
@@ -38,7 +50,8 @@ async function ask(question) {
   text.value = ''
   scrollDown()
   try {
-    messages.value.push(await askChat(props.id, question))
+    messages.value.push(await askChat(props.id, question, keyFor(question)))
+    lastQuestion = '' // 답을 받았으면 같은 질문도 새 질문
   } catch (e) {
     error.value = e.message
     text.value = question // 다시 보낼 수 있게 되돌림
@@ -104,7 +117,7 @@ async function scrollDown() {
         <input v-model="text" maxlength="500" placeholder="예: 다음 날 화장해도 돼요?" aria-label="질문" />
         <button class="btn primary" :disabled="!text.trim() || !!pending">보내기</button>
       </div>
-      <p class="sub tiny">일반 정보이고 진료를 대신하지 않아요. 질문은 외부 AI로 전송될 수 있으니 이름이나 연락처는 적지 마세요.</p>
+      <p class="sub tiny">질문마다 크레딧을 써요. 일반 정보이고 진료를 대신하지 않아요. 질문은 외부 AI로 전송될 수 있으니 이름이나 연락처는 적지 마세요.</p>
     </form>
   </main>
 </template>

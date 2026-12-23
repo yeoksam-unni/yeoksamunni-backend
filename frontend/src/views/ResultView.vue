@@ -6,6 +6,7 @@ import { createReport } from '../api'
 import FaceCanvas from '../components/FaceCanvas.vue'
 import LoadingFace from '../components/LoadingFace.vue'
 import StepNav from '../components/StepNav.vue'
+import { newKey } from '../requestKey'
 import { areas, changed, edited, editList, face, filterName, image, loadRegions, reportId } from '../design'
 
 const router = useRouter()
@@ -28,8 +29,7 @@ function keyFor(body) {
   const text = JSON.stringify(body)
   if (text !== lastBody) {
     lastBody = text
-    // randomUUID는 https나 localhost에서만 있음
-    requestKey = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    requestKey = newKey()
   }
   return requestKey
 }

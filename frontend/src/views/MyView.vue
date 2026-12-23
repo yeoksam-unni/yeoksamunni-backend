@@ -1,6 +1,7 @@
 <script setup>
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { getPhone, getPosts, getReports, getSchedules, logout, updatePhone } from '../api'
+import { getCredit, getLedger, getPhone, getPosts, getReports, getSchedules, logout, updatePhone } from '../api'
+import CreditList from '../components/CreditList.vue'
 import PhoneInput from '../components/PhoneInput.vue'
 import TabBar from '../components/TabBar.vue'
 import WithdrawDialog from '../components/WithdrawDialog.vue'
@@ -12,6 +13,8 @@ import { goLogin } from '../router'
 const reports = ref([])
 const schedules = ref([])
 const posts = ref([])
+const credit = ref(null)
+const ledger = ref([])
 const loading = ref(true)
 const error = ref('')
 const phone = ref('')
@@ -27,7 +30,9 @@ let leaving = null
 
 onMounted(async () => {
   try {
-    const [r, s, p, my] = await Promise.all([getReports(), getSchedules(), getPosts({ mine: true }), member.value.guest ? null : getPhone()])
+    const [r, s, p, my, c, l] = await Promise.all([getReports(), getSchedules(), getPosts({ mine: true }), member.value.guest ? null : getPhone(), getCredit(), getLedger()])
+    credit.value = c
+    ledger.value = l.slice(0, 3)
     phone.value = phoneText(my?.phone)
     reports.value = r
     schedules.value = s.slice(0, 3)
@@ -107,6 +112,10 @@ async function onLogout() {
       <p v-else-if="loading" class="sub">불러오는 중</p>
 
       <template v-else>
+        <div class="title-row"><h2>크레딧</h2><RouterLink class="text accent more" to="/credits">{{ member?.guest ? '전체 내역' : '충전, 전체 내역' }}</RouterLink></div>
+        <p class="credit-left">{{ credit.balance }}<span class="sub small"> 남음</span></p>
+        <CreditList :entries="ledger" />
+
         <template v-if="!member?.guest">
           <h2>전화번호</h2>
           <form v-if="editing" class="form" @submit.prevent="savePhone" @keydown.esc="closePhone">

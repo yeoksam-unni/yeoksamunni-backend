@@ -2,7 +2,8 @@
 
 // 로그인 시간이 끝났을 때 할 일. router.js에서 넣어줌
 // onJoinNeeded: 게스트가 쓸 수 없는 기능일 때
-export const session = { onExpired: () => {}, onJoinNeeded: () => {} }
+// onCreditShort: 크레딧이 부족할 때
+export const session = { onExpired: () => {}, onJoinNeeded: () => {}, onCreditShort: () => {} }
 
 async function request(method, url, body, extraHeaders = {}) {
   const isForm = body instanceof FormData
@@ -24,6 +25,7 @@ async function request(method, url, body, extraHeaders = {}) {
   if (!res.ok) {
     if (data?.code === 'UNAUTHORIZED' && url !== '/members/me') session.onExpired()
     if (data?.code === 'GUEST_LIMIT' || data?.code === 'MEMBER_ONLY') session.onJoinNeeded(data.message)
+    if (data?.code === 'CREDIT_SHORT') session.onCreditShort(data.message)
     // 백엔드 ErrorResponse: { code, message }
     const error = new Error(data?.message ?? '서버에 연결하지 못했어요. 잠시 후 다시 시도해주세요.')
     error.status = res.status
@@ -72,8 +74,17 @@ export const deleteReport = (id) => request('DELETE', `/reports/${id}`)
 
 // 챗봇, 피부과에서 물어볼 질문
 export const getChat = (id) => request('GET', `/reports/${id}/chat`)
-export const askChat = (id, question) => request('POST', `/reports/${id}/chat`, { question })
+// requestKey: 같은 키로 다시 보내면 서버가 저장된 답을 주고 크레딧을 또 쓰지 않음
+export const askChat = (id, question, requestKey) => request('POST', `/reports/${id}/chat`, { question }, { 'Idempotency-Key': requestKey })
 export const makeQuestions = (id) => request('POST', `/reports/${id}/questions`)
+
+// 크레딧과 충전(테스트 결제)
+export const getCredit = () => request('GET', '/credits')
+export const getLedger = (before) => request('GET', '/credits/ledger' + (before ? `?before=${before}` : ''))
+export const getProducts = () => request('GET', '/payments/products')
+export const createOrder = (productCode) => request('POST', '/payments/orders', { productCode })
+export const getOrder = (orderId) => request('GET', `/payments/orders/${orderId}`)
+export const confirmPayment = (body) => request('POST', '/payments/confirm', body)
 
 // 시술 일정. month: '2026-12', 없으면 다가오는 일정
 export const getSchedules = (month) => request('GET', '/schedules' + (month ? `?month=${month}` : ''))

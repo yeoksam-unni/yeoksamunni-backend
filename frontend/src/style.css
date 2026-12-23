@@ -336,3 +336,14 @@ a.card { display: block; }
 .join::backdrop { background: rgb(0 0 0 / .45); }
 .join[open] { display: grid; gap: 12px; }
 .join h2 { font-size: 18px; line-height: 26px; }
+
+/* 크레딧 */
+.balance { display: flex; align-items: center; justify-content: space-between; }
+.balance strong { color: var(--primary); font-size: 28px; line-height: 36px; font-variant-numeric: tabular-nums; }
+.credit-left { font-size: 24px; line-height: 32px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.products { margin-top: 12px; }
+.product { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 60px; font-weight: 600; }
+.ledger li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.ledger b { display: block; font-size: 15px; line-height: 22px; font-weight: 600; }
+.ledger small { font-size: 13px; line-height: 18px; }
+.credit-amount { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }

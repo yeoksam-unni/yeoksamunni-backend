@@ -1,10 +1,12 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { session } from './api'
+import { shortMessage } from './credit'
 import { setImage } from './design'
 import { seenGuide } from './guide'
 import { checkLogin, joinMessage, member } from './member'
 import CalendarView from './views/CalendarView.vue'
 import ChatView from './views/ChatView.vue'
+import CreditView from './views/CreditView.vue'
 import DesignView from './views/DesignView.vue'
 import FortuneView from './views/FortuneView.vue'
 import GuideView from './views/GuideView.vue'
@@ -13,6 +15,7 @@ import LoginView from './views/LoginView.vue'
 import MyView from './views/MyView.vue'
 import OpeningView from './views/OpeningView.vue'
 import PasswordView from './views/PasswordView.vue'
+import PayResultView from './views/PayResultView.vue'
 import PostEditView from './views/PostEditView.vue'
 import PostsView from './views/PostsView.vue'
 import PostView from './views/PostView.vue'
@@ -31,6 +34,8 @@ const router = createRouter({
 
     { path: '/', component: HomeView },
     { path: '/my', component: MyView },
+    { path: '/credits', component: CreditView },
+    { path: '/pay', component: PayResultView, meta: { open: true } }, // 결제창에서 돌아온 곳 (로그인이 없을 수 있음)
     { path: '/calendar', component: CalendarView },
     { path: '/fortune', component: FortuneView },
 
@@ -54,6 +59,7 @@ const router = createRouter({
 // guest 화면(오프닝, 로그인, 회원가입)이 아니면 로그인이 필요함
 router.beforeEach(async (to, from) => {
   await checkLogin()
+  if (to.meta.open) return
   if (!to.meta.guest && !member.value) return '/opening'
   // 둘러보기 중에는 가입·로그인 화면에 갈 수 있음
   if (to.meta.guest && member.value && (!member.value.guest || to.path === '/opening')) return '/'
@@ -71,5 +77,10 @@ export function goLogin(path = '/login') {
 }
 session.onExpired = () => goLogin()
 session.onJoinNeeded = (message) => { joinMessage.value = message }
+// 게스트는 충전할 수 없어서 가입을 안내
+session.onCreditShort = (message) => {
+  if (member.value?.guest) joinMessage.value = message + ' 가입하면 크레딧을 더 드려요.'
+  else shortMessage.value = message
+}
 
 export default router
