@@ -17,10 +17,10 @@
 | 4. 얼굴 디자인 | `/design` | `/analyze`, `/render`, `/chugumi/start` | - | 공동 (화면·백엔드 기림 / AI 주미) |
 | 5. 매핑표 | `/design`, `/calendar`, `/posts` 등에서 사용 | - | - | 공동 (코드 기림 / 원본 표 주미) |
 | 6. 상담 리포트 | `/result`, `/reports/:id` | `/face-shape`, `/mood/now`, `/mood/pursuit`, `/report` | O | 공동 (화면·백엔드 기림 / AI 주미) |
-| 7. 챗봇·상담 질문·PDF | `/reports/:id/chat` | `/rag/ask`, `/report/questions` | 조건부 | 공동 (화면·백엔드 기림 / AI 주미) |
+| 7. 챗봇·상담 질문·PDF | `/reports/:id/chat`, `/chat` | `/rag/ask`, `/report/questions` | 조건부 | 공동 (화면·백엔드 기림 / AI 주미) |
 | 8. 관상·닮은 연예인 | `/fortune` | `/face-shape`, `/lookalike` | - | 공동 |
 | 9. 시술 캘린더 | `/calendar` | - | - | 기림 |
-| 10. 수다방 | `/posts`, `/posts/new`, `/posts/:id`, `/posts/:id/edit` | - | - | 기림 |
+| 10. 수다방·발표 질문함 | `/posts`, `/posts/new`, `/posts/:id`, `/posts/:id/edit`, `/questions` | - | - | 기림 |
 | 11. 크레딧·테스트 결제 | `/credits`, `/pay` | - | - | 기림 |
 | 12. 실행·배포·부하테스트 | - | - | - | 기림 (`start.ps1`은 공동) |
 
@@ -117,9 +117,10 @@
 - 외부 호출: 없음
 - 담당: 기림
 
-### 10. 수다방
-- 화면: `/posts`, `/posts/new`, `/posts/:id`, `/posts/:id/edit`
-- API: `GET`·`POST /api/posts`, `GET`·`PUT`·`DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `DELETE /api/posts/{id}/comments/{commentId}`, `GET /api/catalog/procedures`
+### 10. 수다방·발표 질문함
+- 화면: `/posts`, `/posts/new`, `/posts/:id`, `/posts/:id/edit`, `/questions`(질문함. 5초마다 갱신, `?big=1`은 발표 화면용 큰 글씨)
+- 글은 `post.board`로 나눔: `TALK`(기본)·`QUESTION`. 게스트는 질문함에만 쓰고 지울 수 있음. 다른 글과 댓글은 서버가 403 `MEMBER_ONLY`
+- API: `GET`(`?board=QUESTION`, 없으면 수다방)·`POST /api/posts`, `GET`·`PUT`·`DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `DELETE /api/posts/{id}/comments/{commentId}`, `GET /api/catalog/procedures`
 - 테이블: `post`, `post_comment`, `member`(닉네임), `procedure_info`
 - 외부 호출: 없음
 - 담당: 기림

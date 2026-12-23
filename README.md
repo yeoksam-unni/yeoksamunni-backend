@@ -18,7 +18,7 @@ src/main/java/com/yeoksamunni
 ├─ gmskey/        내 GMS 키 (메모리에만 보관, 크레딧 대신 사용)
 ├─ payment/       크레딧 충전 (토스 테스트 결제)
 ├─ schedule/      시술 캘린더
-├─ post/          수다방 게시판과 댓글
+├─ post/          수다방 게시판과 댓글, 발표 질문함
 ├─ recommend/     예전 추천 규칙 (리포트는 이제 AI 레포의 recommend.py 결과를 씀)
 ├─ health/        서버 상태 확인
 └─ common/        config(WebConfig), interceptor(LoginInterceptor), exception
@@ -75,7 +75,7 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | POST | /api/payments/confirm | 결제 승인 {paymentKey, orderId, amount} | X |
 | GET, POST | /api/schedules | 일정 보기(?month=2026-12), 추가 | O |
 | PUT, DELETE | /api/schedules/{id} | 일정 수정, 삭제 | O |
-| GET, POST | /api/posts | 글 목록(?procedureId=, ?mine=true, ?page=), 쓰기 | O |
+| GET, POST | /api/posts | 글 목록(?procedureId=, ?mine=true, ?page=, ?board=QUESTION), 쓰기 {board: QUESTION이면 발표 질문함} | O |
 | GET, PUT, DELETE | /api/posts/{id} | 글 상세, 수정, 삭제 | O |
 | POST | /api/posts/{id}/comments | 댓글 쓰기 | O |
 | DELETE | /api/posts/{id}/comments/{commentId} | 댓글 삭제 | O |
@@ -111,7 +111,7 @@ JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥
 - 비용·기본 지급량·상품은 `application.yml`의 `yeoksam.credit`, `yeoksam.payment`
 - **테스트 모드만** 씁니다. 실제 돈은 오가지 않습니다
 - 환경변수 `TOSS_CLIENT_KEY`(`test_ck_...`), `TOSS_SECRET_KEY`(`test_sk_...`). 토스 개발자센터 → API 키 → **API 개별 연동 키**. 결제위젯 키(`test_gck_`, `test_gsk_`)는 안 됩니다
-- 로컬은 이 폴더의 `.env`에 두 줄을 직접 넣으면 시작 스크립트가 읽습니다. IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
+- 로컬은 시작 스크립트가 이 폴더의 `.env`를 읽습니다. 두 줄이 모두 없으면 토스 개발 문서에 공개된 테스트 키를 자동으로 넣고, 이미 있으면 건드리지 않습니다. IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
 - 다른 키를 넣으면 서버가 켜지지 않습니다. 둘 다 비우면 충전만 안 되고 나머지는 됩니다
 
 ## 내 GMS 키
