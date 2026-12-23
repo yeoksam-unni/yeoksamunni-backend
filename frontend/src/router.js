@@ -12,6 +12,7 @@ import HomeView from './views/HomeView.vue'
 import LoginView from './views/LoginView.vue'
 import MyView from './views/MyView.vue'
 import OpeningView from './views/OpeningView.vue'
+import PasswordView from './views/PasswordView.vue'
 import PostEditView from './views/PostEditView.vue'
 import PostsView from './views/PostsView.vue'
 import PostView from './views/PostView.vue'
@@ -26,6 +27,7 @@ const router = createRouter({
     { path: '/opening', component: OpeningView, meta: { guest: true } },
     { path: '/login', component: LoginView, meta: { guest: true } },
     { path: '/signup', component: SignupView, meta: { guest: true } },
+    { path: '/password', component: PasswordView, meta: { guest: true } },
 
     { path: '/', component: HomeView },
     { path: '/my', component: MyView },

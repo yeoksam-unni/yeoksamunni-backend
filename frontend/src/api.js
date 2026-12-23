@@ -36,6 +36,7 @@ export const sendEmailCode = (email, purpose) => request('POST', '/auth/email/se
 export const verifyEmailCode = (email, purpose, code) => request('POST', '/auth/email/verify', { email, purpose, code })
 export const signup = (form) => request('POST', '/members/signup', form)
 export const login = (form) => request('POST', '/members/login', form)
+export const resetPassword = (password) => request('POST', '/members/password/reset', { password })
 export const logout = () => request('POST', '/members/logout')
 export const getMe = () => request('GET', '/members/me')
 

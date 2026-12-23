@@ -29,6 +29,7 @@ async function submit() {
       <p class="wordmark">역삼언니</p>
       <h1>사진 한 장으로 쁘띠 시술 효과를 미리 보는 서비스</h1>
 
+      <p v-if="$route.query.changed" class="sub small" role="status">비밀번호를 바꿨어요. 새 비밀번호로 로그인해주세요.</p>
       <label>
         이메일
         <input v-model="form.email" type="email" autocomplete="email" required />
@@ -40,6 +41,7 @@ async function submit() {
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
       <button class="btn primary" :disabled="loading">{{ loading ? '로그인 중' : '로그인' }}</button>
+      <RouterLink class="swap" to="/password">비밀번호를 잊었어요</RouterLink>
       <RouterLink class="swap" to="/signup">회원가입</RouterLink>
     </form>
   </main>

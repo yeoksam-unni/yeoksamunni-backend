@@ -25,4 +25,17 @@
         WHERE email = #{email}
     </select>
 
+    <update id="updatePassword">
+        UPDATE member
+        SET password = #{password}, password_changed_at = #{changedAt}
+        WHERE email = #{email}
+    </update>
+
+    <!-- 로그인이 필요한 요청마다 확인 -->
+    <select id="selectLoginState" parameterType="long" resultType="com.yeoksamunni.member.dto.LoginState">
+        SELECT id, password_changed_at
+        FROM member
+        WHERE id = #{id}
+    </select>
+
 </mapper>

@@ -5,6 +5,7 @@ import com.yeoksamunni.common.interceptor.LoginInterceptor;
 import com.yeoksamunni.common.session.LoginSession;
 import com.yeoksamunni.member.dto.LoginRequest;
 import com.yeoksamunni.member.dto.MemberResponse;
+import com.yeoksamunni.member.dto.PasswordResetRequest;
 import com.yeoksamunni.member.dto.SignupRequest;
 import com.yeoksamunni.member.service.MemberService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -39,6 +40,16 @@ public class MemberController {
         MemberResponse member = memberService.login(request);
         LoginSession.login(httpRequest, member);
         return ResponseEntity.ok(member);
+    }
+
+    // 비밀번호 재설정. 이메일 인증(PASSWORD_RESET)을 마친 세션만. 끝나면 새 비밀번호로 로그인
+    @PostMapping("/password/reset")
+    public ResponseEntity<Void> resetPassword(@Valid @RequestBody PasswordResetRequest request,
+                                              HttpServletRequest httpRequest) {
+        String email = LoginSession.verifiedEmail(httpRequest, EmailPurpose.PASSWORD_RESET);
+        memberService.resetPassword(email, request.password());
+        LoginSession.clear(httpRequest);
+        return ResponseEntity.noContent().build();
     }
 
     // 로그아웃

@@ -9,4 +9,6 @@ public interface MemberService {
     MemberResponse signup(String verifiedEmail, SignupRequest request);
 
     MemberResponse login(LoginRequest request);
+
+    void resetPassword(String verifiedEmail, String newPassword);
 }

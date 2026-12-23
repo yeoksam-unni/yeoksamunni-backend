@@ -9,6 +9,15 @@ CREATE TABLE IF NOT EXISTS member (
     UNIQUE KEY uk_member_email (email)
 );
 
+-- 비밀번호를 바꾼 시각. 이보다 먼저 로그인한 세션은 못 쓰게 함
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'member' AND column_name = 'password_changed_at') = 0,
+    'ALTER TABLE member ADD COLUMN password_changed_at DATETIME(3) NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
 -- 이메일 인증 코드. 코드는 BCrypt 해시로만 저장하고 가장 최근 것만 쓸 수 있음
 CREATE TABLE IF NOT EXISTS email_verification (
     id          BIGINT       NOT NULL AUTO_INCREMENT,

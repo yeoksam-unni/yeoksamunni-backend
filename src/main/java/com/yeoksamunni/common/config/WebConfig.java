@@ -1,6 +1,8 @@
 package com.yeoksamunni.common.config;
 
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
+import com.yeoksamunni.member.dao.MemberDao;
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -11,7 +13,10 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
+@RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
+
+    private final MemberDao memberDao;
 
     @Value("${yeoksam.cors.allowed-origins}")
     private String[] allowedOrigins;
@@ -31,13 +36,14 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new LoginInterceptor())
+        registry.addInterceptor(new LoginInterceptor(memberDao))
                 .addPathPatterns("/api/**")
                 .excludePathPatterns(
                         "/api/health",
                         "/api/auth/**",             // 이메일 인증 코드
                         "/api/members/signup",
                         "/api/members/login",
+                        "/api/members/password/reset",
                         "/api/members/logout",
                         "/api/catalog/**",          // 매핑표 조회는 비로그인도 가능
                         "/api/recommendations"      // 저장 없는 추천 미리보기

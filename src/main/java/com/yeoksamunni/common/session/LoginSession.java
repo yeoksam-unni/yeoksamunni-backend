@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 // 세션에 값을 넣고 빼는 곳. 권한이 바뀔 때마다 세션 ID를 새로 발급해서 세션 고정 공격을 막음
 public final class LoginSession {
@@ -24,6 +25,15 @@ public final class LoginSession {
         HttpSession session = renew(request);
         session.removeAttribute(VERIFIED_EMAIL);
         session.setAttribute(LoginInterceptor.LOGIN_MEMBER, member);
+        session.setAttribute(LoginInterceptor.LOGIN_AT, LocalDateTime.now());
+    }
+
+    // 로그인과 인증 기록을 모두 지움 (비밀번호를 바꾼 뒤)
+    public static void clear(HttpServletRequest request) {
+        HttpSession session = renew(request);
+        session.removeAttribute(VERIFIED_EMAIL);
+        session.removeAttribute(LoginInterceptor.LOGIN_MEMBER);
+        session.removeAttribute(LoginInterceptor.LOGIN_AT);
     }
 
     public static void saveVerified(HttpServletRequest request, VerifiedEmail verified) {

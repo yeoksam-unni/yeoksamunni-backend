@@ -13,6 +13,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+
 @Service
 @RequiredArgsConstructor
 public class MemberServiceImpl implements MemberService {
@@ -51,5 +54,12 @@ public class MemberServiceImpl implements MemberService {
             throw new LoginFailException();
         }
         return MemberResponse.from(member);
+    }
+
+    // 바꾸기 전에 로그인한 세션은 모두 끊김 (LoginInterceptor에서 확인)
+    @Override
+    public void resetPassword(String verifiedEmail, String newPassword) {
+        memberDao.updatePassword(verifiedEmail, passwordEncoder.encode(newPassword),
+                LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS));
     }
 }
