@@ -380,6 +380,17 @@ CREATE TABLE IF NOT EXISTS post (
     CONSTRAINT fk_post_procedure FOREIGN KEY (procedure_id) REFERENCES procedure_info (id)
 );
 
+-- 글이 올라간 곳: TALK(수다방) / QUESTION(발표 질문함)
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'post' AND column_name = 'board') = 0,
+    'ALTER TABLE post
+        ADD COLUMN board VARCHAR(10) NOT NULL DEFAULT ''TALK'',
+        ADD KEY idx_post_board (board, id)',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
 CREATE TABLE IF NOT EXISTS post_comment (
     id         BIGINT       NOT NULL AUTO_INCREMENT,
     post_id    BIGINT       NOT NULL,

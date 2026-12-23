@@ -15,6 +15,7 @@ public class Post {
     private Long id;
     @JsonIgnore
     private Long memberId;
+    private PostBoard board;
     private Long procedureId;
     private String title;
     private String content;

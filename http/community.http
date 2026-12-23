@@ -44,3 +44,12 @@ GET http://localhost:8080/api/posts/{{postId}}
 
 ### 8. 글 삭제 (204)
 DELETE http://localhost:8080/api/posts/{{postId}}
+
+### 발표 질문함에 쓰기 (201, 게스트도 됨)
+POST http://localhost:8080/api/posts
+Content-Type: application/json
+
+{ "board": "QUESTION", "title": "질문", "content": "추천 기준이 궁금해요" }
+
+### 발표 질문함 보기
+GET http://localhost:8080/api/posts?board=QUESTION

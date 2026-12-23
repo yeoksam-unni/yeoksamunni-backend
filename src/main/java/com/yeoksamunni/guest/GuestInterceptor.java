@@ -9,11 +9,16 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.HandlerMapping;
 
-// 게스트에게만 적용: AI 기능은 정해진 횟수까지, 수다방은 읽기만. LoginInterceptor 다음에 실행됨
+import java.util.Set;
+
+// 게스트에게만 적용: AI 기능은 정해진 횟수까지, 수다방은 읽기만 (발표 질문함은 쓸 수 있음). LoginInterceptor 다음에 실행됨
 @RequiredArgsConstructor
 public class GuestInterceptor implements HandlerInterceptor {
 
     private static final String TAKEN = GuestInterceptor.class.getName() + ".taken";
+
+    // 글이 질문함 것인지는 본문이나 DB를 봐야 알 수 있어서 PostService가 확인함. 댓글은 여기서 막음
+    private static final Set<String> POST_WRITES = Set.of("POST /api/posts", "PUT /api/posts/{id}", "DELETE /api/posts/{id}");
 
     private final GuestDao guestDao;
     private final GuestProperties properties;
@@ -24,8 +29,9 @@ public class GuestInterceptor implements HandlerInterceptor {
             return true;
         }
         Object path = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        if (String.valueOf(path).startsWith("/api/posts") && !"GET".equals(request.getMethod())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "MEMBER_ONLY", "수다방 글과 댓글은 가입하면 쓸 수 있어요");
+        if (String.valueOf(path).startsWith("/api/posts") && !"GET".equals(request.getMethod())
+                && !POST_WRITES.contains(request.getMethod() + " " + path)) {
+            throw memberOnlyPost();
         }
 
         GuestFeature feature = GuestFeature.of(request.getMethod(), path);
@@ -39,6 +45,10 @@ public class GuestInterceptor implements HandlerInterceptor {
             request.setAttribute(TAKEN, feature);
         }
         return true;
+    }
+
+    public static ApiException memberOnlyPost() {
+        return new ApiException(HttpStatus.FORBIDDEN, "MEMBER_ONLY", "수다방 글과 댓글은 가입하면 쓸 수 있어요");
     }
 
     // 실패한 요청은 횟수를 돌려줌

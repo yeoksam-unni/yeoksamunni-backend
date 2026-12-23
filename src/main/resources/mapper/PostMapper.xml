@@ -3,7 +3,7 @@
 <mapper namespace="com.yeoksamunni.post.dao.PostDao">
 
     <sql id="select">
-        SELECT po.id, po.member_id, po.procedure_id, po.title, po.content, po.created_at, po.updated_at,
+        SELECT po.id, po.member_id, po.board, po.procedure_id, po.title, po.content, po.created_at, po.updated_at,
                m.nickname, p.name AS procedure_name,
                (SELECT COUNT(*) FROM post_comment c WHERE c.post_id = po.id) AS comment_count,
                po.member_id = #{me} AS mine
@@ -15,7 +15,8 @@
     <select id="selectPage" resultType="com.yeoksamunni.post.dto.Post">
         <include refid="select"/>
         <where>
-            <if test="procedureId != null">po.procedure_id = #{procedureId}</if>
+            <if test="board != null">po.board = #{board}</if>
+            <if test="procedureId != null">AND po.procedure_id = #{procedureId}</if>
             <if test="onlyMine">AND po.member_id = #{me}</if>
         </where>
         ORDER BY po.id DESC
@@ -28,8 +29,8 @@
     </select>
 
     <insert id="insert" parameterType="com.yeoksamunni.post.dto.Post" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO post (member_id, procedure_id, title, content)
-        VALUES (#{memberId}, #{procedureId}, #{title}, #{content})
+        INSERT INTO post (member_id, board, procedure_id, title, content)
+        VALUES (#{memberId}, #{board}, #{procedureId}, #{title}, #{content})
     </insert>
 
     <update id="update" parameterType="com.yeoksamunni.post.dto.Post">

@@ -131,8 +131,54 @@ class GuestApiTest extends ApiTest {
     @Test
     void 수다방은_읽기만_된다() {
         assertThat(guest.get("/api/posts").status()).isEqualTo(200);
-        assertThat(guest.post("/api/posts", Map.of("title", "글", "content", "내용")).code()).isEqualTo("MEMBER_ONLY");
-        assertThat(guest.post("/api/posts/1/comments", Map.of("content", "댓글")).code()).isEqualTo("MEMBER_ONLY");
+        for (Map<String, Object> body : List.<Map<String, Object>>of(
+                Map.of("title", "글", "content", "내용"), Map.of("board", "TALK", "title", "글", "content", "내용"))) {
+            Browser.Result blocked = guest.post("/api/posts", body);
+            assertThat(blocked.status()).isEqualTo(403);
+            assertThat(blocked.code()).isEqualTo("MEMBER_ONLY");
+            assertThat(guest.post("/api/%70osts", body).code()).isEqualTo("MEMBER_ONLY"); // 주소를 바꿔 적어도 같음
+        }
+        // 없는 게시판
+        assertThat(guest.post("/api/posts", Map.of("board", "NOTICE", "title", "글", "content", "내용")).status()).isEqualTo(400);
+        assertThat(count("SELECT COUNT(*) FROM post")).isZero();
+    }
+
+    @Test
+    void 발표_질문함에는_쓰고_지울_수_있다() {
+        long id = question(guest);
+        assertThat(guest.get("/api/posts").body().path("posts").size()).isZero();           // 수다방에는 섞이지 않음
+        assertThat(guest.get("/api/posts?board=QUESTION").body().path("posts").size()).isEqualTo(1);
+        assertThat(guest.get("/api/posts?mine=true").body().path("posts").size()).isEqualTo(1);
+
+        // 고치면서 수다방으로 옮길 수 없음
+        Browser.Result edited = guest.send("PUT", "/api/posts/" + id, Map.of("board", "TALK", "title", "고침", "content", "고침"));
+        assertThat(edited.status()).isEqualTo(200);
+        assertThat(edited.body().path("post").path("board").asString()).isEqualTo("QUESTION");
+
+        assertThat(guest.post("/api/posts/" + id + "/comments", Map.of("content", "댓글")).code()).isEqualTo("MEMBER_ONLY");
+        assertThat(guest.send("DELETE", "/api/posts/" + id, null).status()).isEqualTo(204);
+        assertThat(count("SELECT COUNT(*) FROM post")).isZero();
+    }
+
+    @Test
+    void 남의_질문이나_수다방_글은_고치거나_지울_수_없다() {
+        Browser member = browser();
+        signup(member, newEmail());
+        long theirQuestion = question(member);
+        long talk = member.post("/api/posts", Map.of("title", "글", "content", "내용")).body().path("post").path("id").asLong();
+
+        Map<String, Object> body = Map.of("board", "QUESTION", "title", "바꿈", "content", "바꿈");
+        assertThat(guest.send("PUT", "/api/posts/" + theirQuestion, body).status()).isEqualTo(404);
+        assertThat(guest.send("PUT", "/api/posts/" + talk, body).code()).isEqualTo("MEMBER_ONLY");
+        assertThat(guest.send("DELETE", "/api/posts/" + theirQuestion, null).status()).isEqualTo(404);
+        assertThat(guest.send("DELETE", "/api/posts/" + talk, null).status()).isEqualTo(404);
+        assertThat(count("SELECT COUNT(*) FROM post WHERE title <> '바꿈'")).isEqualTo(2);
+    }
+
+    private static long question(Browser browser) {
+        Browser.Result result = browser.post("/api/posts", Map.of("board", "QUESTION", "title", "질문", "content", "궁금해요"));
+        assertThat(result.status()).isEqualTo(201);
+        return result.body().path("post").path("id").asLong();
     }
 
     @Test

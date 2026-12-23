@@ -3,6 +3,7 @@ package com.yeoksamunni.post.service;
 import com.yeoksamunni.catalog.dao.CatalogDao;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
+import com.yeoksamunni.guest.GuestInterceptor;
 import com.yeoksamunni.post.dao.PostDao;
 import com.yeoksamunni.post.dto.*;
 import lombok.RequiredArgsConstructor;
@@ -20,8 +21,10 @@ public class PostService {
     private final CatalogDao catalogDao;
 
     // page는 0부터. 한 개 더 가져와서 다음 페이지가 있는지 확인
-    public PostPage getPosts(Long memberId, Long procedureId, boolean onlyMine, int page) {
-        List<Post> posts = postDao.selectPage(memberId, procedureId, onlyMine, PAGE_SIZE + 1, Math.max(page, 0) * PAGE_SIZE);
+    // board가 없으면 수다방. 내 글만 볼 때는 모두
+    public PostPage getPosts(Long memberId, PostBoard board, Long procedureId, boolean onlyMine, int page) {
+        PostBoard target = board == null && !onlyMine ? PostBoard.TALK : board;
+        List<Post> posts = postDao.selectPage(memberId, target, procedureId, onlyMine, PAGE_SIZE + 1, Math.max(page, 0) * PAGE_SIZE);
         boolean hasNext = posts.size() > PAGE_SIZE;
         return new PostPage(hasNext ? posts.subList(0, PAGE_SIZE) : posts, hasNext);
     }
@@ -34,14 +37,20 @@ public class PostService {
         return new PostDetail(post, postDao.selectComments(id, memberId));
     }
 
-    public PostDetail create(Long memberId, PostRequest request) {
+    public PostDetail create(Long memberId, boolean guest, PostRequest request) {
+        PostBoard board = request.board() == null ? PostBoard.TALK : request.board();
+        checkGuest(guest, board);
         Post post = toPost(null, memberId, request);
+        post.setBoard(board);
         postDao.insert(post);
         return getPost(memberId, post.getId());
     }
 
-    public PostDetail update(Long memberId, Long id, PostRequest request) {
-        if (!getPost(memberId, id).post().isMine()) {
+    // 글이 올라간 곳은 바꿀 수 없음
+    public PostDetail update(Long memberId, boolean guest, Long id, PostRequest request) {
+        Post old = getPost(memberId, id).post();
+        checkGuest(guest, old.getBoard());
+        if (!old.isMine()) {
             throw new NotFoundException("글을 찾을 수 없습니다");
         }
         postDao.update(toPost(id, memberId, request));
@@ -67,6 +76,13 @@ public class PostService {
     public void deleteComment(Long memberId, Long postId, Long commentId) {
         if (postDao.deleteComment(commentId, postId, memberId) == 0) {
             throw new NotFoundException("댓글을 찾을 수 없습니다");
+        }
+    }
+
+    // 게스트는 질문함에만 쓸 수 있음
+    private static void checkGuest(boolean guest, PostBoard board) {
+        if (guest && board != PostBoard.QUESTION) {
+            throw GuestInterceptor.memberOnlyPost();
         }
     }
 
