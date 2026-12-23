@@ -83,5 +83,12 @@ yeoksam:
       fortune: 3
       analyze: 10
       chugumi: 10
+  credit:                         # AI 크레딧
+    signup: ${CREDIT_SIGNUP:50}   # 가입하면 한 번 지급 (k6로 잴 때 크게)
+    guest: 30                     # 둘러보기를 시작하면 한 번 지급
+    costs:                        # 기능별 비용 (CreditFeature)
+      report: 10
+      chat: 1
+      pursuit: 2
   cors:
     allowed-origins: http://localhost:5173

@@ -1,6 +1,7 @@
 package com.yeoksamunni.common.config;
 
 import com.yeoksamunni.common.interceptor.LoginInterceptor;
+import com.yeoksamunni.credit.CreditProperties;
 import com.yeoksamunni.guest.GuestDao;
 import com.yeoksamunni.guest.GuestInterceptor;
 import com.yeoksamunni.guest.GuestProperties;
@@ -17,7 +18,7 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
-@EnableConfigurationProperties(GuestProperties.class)
+@EnableConfigurationProperties({GuestProperties.class, CreditProperties.class})
 @RequiredArgsConstructor
 public class WebConfig implements WebMvcConfigurer {
 

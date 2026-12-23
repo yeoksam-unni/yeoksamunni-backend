@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yeoksamunni.credit.CreditDao">
+
+    <!-- 이 회원의 차감과 환불을 한 줄로 세움 -->
+    <select id="lockMember" parameterType="long" resultType="long">
+        SELECT id FROM member WHERE id = #{memberId} FOR UPDATE
+    </select>
+
+    <select id="balance" parameterType="long" resultType="int">
+        SELECT COALESCE(SUM(amount), 0) FROM credit_ledger WHERE member_id = #{memberId}
+    </select>
+
+    <insert id="insertLedger">
+        INSERT INTO credit_ledger (member_id, type, amount, reason, ref_id)
+        VALUES (#{memberId}, #{type}, #{amount}, #{reason}, #{refId})
+        ON DUPLICATE KEY UPDATE id = credit_ledger.id
+    </insert>
+
+    <insert id="grantMissing">
+        INSERT INTO credit_ledger (member_id, type, amount, reason, ref_id)
+        SELECT m.id, 'GRANT', IF(m.is_guest = 1, #{guest}, #{signup}), IF(m.is_guest = 1, 'guest', 'signup'),
+               CONCAT(IF(m.is_guest = 1, 'guest:', 'signup:'), m.id)
+        FROM member m
+        WHERE NOT EXISTS (SELECT 1 FROM credit_ledger l WHERE l.member_id = m.id AND l.type = 'GRANT')
+        ON DUPLICATE KEY UPDATE id = credit_ledger.id
+    </insert>
+
+    <select id="selectLedger" resultType="com.yeoksamunni.credit.CreditEntry">
+        SELECT id, type, amount, reason, created_at
+        FROM credit_ledger
+        WHERE member_id = #{memberId}
+        <if test="before != null">AND id &lt; #{before}</if>
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 4분: AI를 가장 오래 기다리는 시간(리포트 약 2분)보다 길고, 리포트 요청 키를 다시 쓸 수 있는 5분보다 짧음 -->
+    <select id="selectUse" resultType="com.yeoksamunni.credit.CreditUse">
+        SELECT id, member_id, feature, request_key, status, cost, reason, attempt,
+               updated_at &lt; NOW() - INTERVAL 4 MINUTE AS stuck
+        FROM credit_use
+        WHERE member_id = #{memberId} AND feature = #{feature} AND request_key = #{key}
+    </select>
+
+    <insert id="insertUse" parameterType="com.yeoksamunni.credit.CreditUse" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO credit_use (member_id, feature, request_key, status, cost, reason, attempt)
+        VALUES (#{memberId}, #{feature}, #{requestKey}, 'PROCESSING', #{cost}, #{reason}, #{attempt})
+    </insert>
+
+    <update id="restartUse" parameterType="com.yeoksamunni.credit.CreditUse">
+        UPDATE credit_use
+        SET status = 'PROCESSING', cost = #{cost}, reason = #{reason}, attempt = #{attempt}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- attempt도 확인: 늦게 끝난 예전 시도가 새 시도의 상태를 바꾸지 못하게 -->
+    <update id="endUse">
+        UPDATE credit_use
+        SET status = #{status}
+        WHERE id = #{use.id} AND attempt = #{use.attempt} AND status = 'PROCESSING'
+    </update>
+
+    <select id="selectAbandoned" resultType="com.yeoksamunni.credit.CreditUse">
+        SELECT id, member_id, feature, request_key, status, cost, reason, attempt
+        FROM credit_use
+        WHERE status = 'PROCESSING' AND updated_at &lt; NOW() - INTERVAL 10 MINUTE
+        LIMIT 100
+    </select>
+
+</mapper>

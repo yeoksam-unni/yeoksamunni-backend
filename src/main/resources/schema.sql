@@ -287,6 +287,17 @@ CREATE TABLE IF NOT EXISTS chat_message (
     CONSTRAINT fk_chat_report FOREIGN KEY (report_id) REFERENCES report (id) ON DELETE CASCADE
 );
 
+-- 질문 요청 키: 같은 질문이 다시 와도 답과 차감은 한 번만
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'chat_message' AND column_name = 'request_key') = 0,
+    'ALTER TABLE chat_message
+        ADD COLUMN request_key VARCHAR(64) NULL,
+        ADD UNIQUE KEY uk_chat_request (report_id, request_key)',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
 -- 최종 리포트의 '피부과에서 물어볼 질문'. basic이 1이면 챗봇 질문이 없어서 넣은 기본 질문
 CREATE TABLE IF NOT EXISTS report_question (
     id         BIGINT       NOT NULL AUTO_INCREMENT,
@@ -355,4 +366,41 @@ CREATE TABLE IF NOT EXISTS post_comment (
     PRIMARY KEY (id),
     CONSTRAINT fk_comment_post   FOREIGN KEY (post_id)   REFERENCES post (id)   ON DELETE CASCADE,
     CONSTRAINT fk_comment_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
+-- =========================================================
+-- 크레딧과 테스트 결제
+-- =========================================================
+
+-- 크레딧 원장. 추가만 하고 고치지 않음. 잔액은 amount 합계 (잔액 컬럼을 따로 두지 않음)
+CREATE TABLE IF NOT EXISTS credit_ledger (
+    id         BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id  BIGINT      NOT NULL,
+    type       VARCHAR(10) NOT NULL,                    -- CHARGE(충전) / USE(사용) / REFUND(환불) / GRANT(지급)
+    amount     INT         NOT NULL,                    -- USE는 음수
+    reason     VARCHAR(20) NOT NULL,                    -- report, chat, pursuit, payment, signup, guest
+    ref_id     VARCHAR(80) NOT NULL,                    -- use:{credit_use.id}:{attempt}, order:{order_id}, signup:{회원 id}
+    created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_credit_ledger_ref (type, ref_id),     -- 같은 일로 두 번 충전·차감·환불되지 않게
+    KEY idx_credit_ledger_member (member_id, id),
+    CONSTRAINT fk_credit_ledger_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
+-- AI 호출 한 건의 진행 상태. 차감한 뒤 서버가 죽으면 PROCESSING으로 남아서 나중에 환불함
+CREATE TABLE IF NOT EXISTS credit_use (
+    id          BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id   BIGINT      NOT NULL,
+    feature     VARCHAR(20) NOT NULL,                   -- CreditFeature 이름
+    request_key VARCHAR(64) NOT NULL,                   -- 같은 키의 재전송은 한 번만 차감
+    status      VARCHAR(12) NOT NULL,                   -- PROCESSING / DONE / REFUNDED
+    cost        INT         NOT NULL,
+    reason      VARCHAR(20) NOT NULL,
+    attempt     INT         NOT NULL DEFAULT 1,
+    created_at  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at  DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_credit_use_key (member_id, feature, request_key),
+    KEY idx_credit_use_status (status, updated_at),
+    CONSTRAINT fk_credit_use_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
 );

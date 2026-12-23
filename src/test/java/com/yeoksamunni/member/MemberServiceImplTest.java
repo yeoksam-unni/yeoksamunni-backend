@@ -2,6 +2,7 @@ package com.yeoksamunni.member;
 
 import com.yeoksamunni.common.exception.DuplicateEmailException;
 import com.yeoksamunni.common.exception.LoginFailException;
+import com.yeoksamunni.credit.CreditService;
 import com.yeoksamunni.member.dao.MemberDao;
 import com.yeoksamunni.member.dto.LoginRequest;
 import com.yeoksamunni.member.dto.Member;
@@ -27,7 +28,7 @@ class MemberServiceImplTest {
     @BeforeEach
     void setUp() {
         memberDao = mock(MemberDao.class);
-        memberService = new MemberServiceImpl(memberDao, passwordEncoder);
+        memberService = new MemberServiceImpl(memberDao, passwordEncoder, mock(CreditService.class));
     }
 
     private SignupRequest signupRequest() {

@@ -3,6 +3,7 @@ package com.yeoksamunni.member.service;
 import com.yeoksamunni.common.exception.ApiException;
 import com.yeoksamunni.common.exception.DuplicateEmailException;
 import com.yeoksamunni.common.exception.LoginFailException;
+import com.yeoksamunni.credit.CreditService;
 import com.yeoksamunni.member.dao.MemberDao;
 import com.yeoksamunni.member.dto.LoginRequest;
 import com.yeoksamunni.member.dto.Member;
@@ -24,6 +25,7 @@ public class MemberServiceImpl implements MemberService {
 
     private final MemberDao memberDao;
     private final PasswordEncoder passwordEncoder;
+    private final CreditService creditService;
 
     @Override
     @Transactional
@@ -46,6 +48,7 @@ public class MemberServiceImpl implements MemberService {
         } catch (DuplicateKeyException e) { // 같은 메일로 동시에 가입한 경우
             throw new DuplicateEmailException();
         }
+        creditService.grantSignup(member.getId());
 
         return MemberResponse.from(member);
     }
