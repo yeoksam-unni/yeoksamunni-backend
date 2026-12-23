@@ -19,6 +19,7 @@ const error = ref('')
 const regionCode = ref('')   // 고른 부위
 const filterCode = ref('')   // 고른 필터
 const original = ref(false)  // 원본 보기
+const sliding = ref(false)   // 강도를 움직이는 중 (바뀌는 모습이 보이게 부위 표시를 숨김)
 const side = ref(false)      // 원본과 나란히 보기
 const message = ref('')      // 안내 문구
 const chugumi = shallowRef(null) // 추구미 사진 (부위를 나눈 뒤에 맞춤)
@@ -123,10 +124,13 @@ function chooseRegion(code) {
 let before = null
 function onSlide(event) {
   before ??= strengths.value
+  sliding.value = true
   original.value = false
   setStrength(filterCode.value, Number(event.target.value))
 }
+// 제자리로 돌려놓고 떼면 change가 오지 않아서, 부위 표시는 pointerup·touchend에서도 되돌림
 function onSlideEnd() {
+  sliding.value = false
   if (before) record(before)
   before = null
 }
@@ -162,7 +166,7 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
         <div><FacePhoto class="zoomable" :image="edited ?? image" :crop="face?.crop" :zoom="zoom" label="편집한 얼굴" v-on="zoom.on" @click.capture="zoom.onClickCapture" /><span class="badge">편집본</span></div>
       </div>
       <FacePhoto v-else class="zoomable" :image="original ? image : edited ?? image" :crop="face?.crop" :zoom="zoom" :label="original ? '원본 얼굴' : '편집 중인 얼굴'" v-on="zoom.on" @click.capture="zoom.onClickCapture">
-        <svg v-if="face && !original" :viewBox="viewBox" aria-hidden="true">
+        <svg v-if="face && !original" :class="{ sliding }" :viewBox="viewBox" aria-hidden="true">
           <g v-for="shape in shapes" :key="shape.code" :class="['area', { on: shape.code === regionCode }]" :data-region="shape.code" @click.stop="chooseRegion(shape.code)">
             <path v-for="path in shape.paths" :key="path" :d="path" />
           </g>
@@ -214,7 +218,7 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
         <div class="control">
           <template v-if="filter">
             <output>{{ strength }}</output>
-            <input type="range" min="0" max="10" step="0.5" :value="strength" :aria-label="filter.name + ' 강도'" :style="{ '--fill': strength * 10 + '%' }" @input="onSlide" @change="onSlideEnd" />
+            <input type="range" min="0" max="10" step="0.5" :value="strength" :aria-label="filter.name + ' 강도'" :style="{ '--fill': strength * 10 + '%' }" @input="onSlide" @change="onSlideEnd" @pointerup="sliding = false" @touchend="sliding = false" />
           </template>
           <p v-else class="hint">바꾸고 싶은 항목을 골라주세요</p>
         </div>
