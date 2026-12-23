@@ -9,15 +9,7 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#FAF8F6" />
-    <script>
-      // 첫 화면이 깜빡이지 않게 고른 모드를 먼저 적용함 (이후는 src/theme.js)
-      (function () {
-        var saved = null
-        try { saved = localStorage.getItem('theme') } catch (e) { /* 저장소를 못 쓰는 브라우저 */ }
-        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-      })()
-    </script>
+    <script src="/theme-init.js"></script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="역삼언니" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
