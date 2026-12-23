@@ -43,6 +43,7 @@ public abstract class ApiTest {
 
     @BeforeEach
     void catchMail() {
+        jdbc.update("DELETE FROM email_verification"); // 지난 실행이 중간에 끊겨 PENDING이 남은 경우
         clean();
         when(mailSender.available()).thenReturn(true);
         doAnswer(call -> codes.put(call.getArgument(0), call.getArgument(2)))
@@ -51,10 +52,24 @@ public abstract class ApiTest {
 
     @AfterEach
     void clean() {
+        waitDelivered();
         jdbc.update("DELETE FROM member"); // 리포트, 일정, 글도 같이 지워짐
         jdbc.update("DELETE FROM SPRING_SESSION");
         jdbc.update("DELETE FROM email_verification");
         jdbc.update("DELETE FROM email_send_limit");
+    }
+
+    // 메일은 다른 스레드에서 보내므로 끝날 때까지 기다림
+    protected void waitDelivered() {
+        long until = System.currentTimeMillis() + 5000;
+        while (count("SELECT COUNT(*) FROM email_verification WHERE send_status = 'PENDING'") > 0) {
+            assertThat(System.currentTimeMillis()).as("메일 발송이 끝나지 않음").isLessThan(until);
+            try {
+                Thread.sleep(10);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
     }
 
     protected Browser browser() {
@@ -83,6 +98,7 @@ public abstract class ApiTest {
 
     protected void verifyEmail(Browser browser, String email, EmailPurpose purpose) {
         assertThat(browser.post("/api/auth/email/send", mail(email, purpose)).status()).isEqualTo(204);
+        waitDelivered();
         assertThat(browser.post("/api/auth/email/verify", code(email, purpose, codes.get(email))).status()).isEqualTo(204);
     }
 

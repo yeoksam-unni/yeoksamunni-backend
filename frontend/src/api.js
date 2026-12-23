@@ -35,6 +35,7 @@ async function request(method, url, body) {
 
 // 회원
 export const sendEmailCode = (email, purpose) => request('POST', '/auth/email/send', { email, purpose })
+export const getEmailStatus = () => request('GET', '/auth/email/status') // 이 세션에서 마지막으로 보낸 메일
 export const verifyEmailCode = (email, purpose, code) => request('POST', '/auth/email/verify', { email, purpose, code })
 export const signup = (form) => request('POST', '/members/signup', form)
 export const login = (form) => request('POST', '/members/login', form)

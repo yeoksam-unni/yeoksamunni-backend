@@ -15,6 +15,26 @@
         LIMIT 1
     </select>
 
+    <update id="markSent">
+        UPDATE email_verification SET send_status = 'SENT', sent_at = NOW() WHERE id = #{id}
+    </update>
+
+    <update id="markFailed">
+        UPDATE email_verification SET send_status = 'FAILED' WHERE id = #{id}
+    </update>
+
+    <!-- 처음 3초는 결과가 나왔어도 PENDING: 걸린 시간으로 가입 여부를 짐작하지 못하게
+         60초가 지나도 PENDING이면 FAILED: 보내는 중에 서버가 꺼진 경우 -->
+    <select id="selectSendStatus" resultType="com.yeoksamunni.auth.dto.SendStatus">
+        SELECT CASE
+                   WHEN created_at &gt; NOW() - INTERVAL 3 SECOND THEN 'PENDING'
+                   WHEN send_status = 'PENDING' AND created_at &lt;= NOW() - INTERVAL 60 SECOND THEN 'FAILED'
+                   ELSE send_status
+               END
+        FROM email_verification
+        WHERE id = #{id}
+    </select>
+
     <update id="addAttempt">
         UPDATE email_verification
         SET attempts = attempts + 1
@@ -42,6 +62,11 @@
         WHERE email = #{email}
           AND (last_sent_at IS NULL OR last_sent_at &lt;= NOW() - INTERVAL #{cooldownSeconds} SECOND)
           AND (sent_date &lt;&gt; CURDATE() OR sent_count &lt; #{dailyLimit})
+    </update>
+
+    <!-- 발송에 실패하면 1분을 기다리지 않게 함. 하루 횟수는 돌려주지 않음 -->
+    <update id="releaseCooldown">
+        UPDATE email_send_limit SET last_sent_at = NULL WHERE email = #{email}
     </update>
 
     <delete id="deleteOldCodes">

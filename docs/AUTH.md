@@ -4,6 +4,7 @@
 
 ```
 POST /api/auth/email/send        인증번호 보내기 (SIGNUP / PASSWORD_RESET)
+GET  /api/auth/email/status      이 세션에서 보낸 메일의 발송 상태
 POST /api/auth/email/verify      인증번호 확인 → 세션에 인증된 이메일 저장 (30분)
 POST /api/members/signup         회원가입 + 로그인 (인증된 이메일이 세션에 있을 때만)
 POST /api/members/password/reset 비밀번호 재설정 (위와 같음)
@@ -14,7 +15,7 @@ GET  /api/members/me             내 정보 (로그인 필요)
 ```
 
 ```
-auth/                            인증번호: EmailAuthService(발급·확인), EmailSendLimiter(한도), AuthMailSender(@Async 발송)
+auth/                            인증번호: EmailAuthService(발급·확인), EmailSendLimiter(한도), EmailDelivery(@Async 발송·결과 기록), AuthMailSender(메일 내용)
 guest/                           GuestService(생성·정리), GuestInterceptor(횟수 제한), GuestIpLimiter
 member/                          회원가입, 로그인, 게스트 → 회원 전환, 비밀번호 변경
 common/session/LoginSession      세션에 넣고 빼는 곳. 권한이 바뀔 때마다 changeSessionId()
@@ -31,7 +32,10 @@ common/config/WebConfig          CORS, 인터셉터 등록, 로그인이 필요 
 ### 이메일 인증
 - 가입된 메일인지 응답으로 알 수 없음. 가입된 메일로 가입하면 "이미 가입됨" 메일이, 없는 메일로 비밀번호를 찾으면 아무 메일도 가지 않음
 - 횟수(틀린 횟수, 발송 한도)는 모두 조건부 UPDATE로 셈 → 동시에 보내도 넘지 않음
-- 발송은 다른 스레드라 실패해도 화면은 모름 → 화면에 "다시 보내기"를 항상 보여줌
+- 발송은 다른 스레드(`EmailDelivery`)에서 하고 결과를 `email_verification.send_status`(PENDING/SENT/FAILED), `sent_at`에 기록. 자동으로 다시 보내지 않음
+- 화면은 `GET /api/auth/email/status`를 2초마다 확인. 파라미터 없이 **세션에 저장된 마지막 요청 ID**로만 찾음 → 다른 세션의 상태는 볼 수 없음. 이 세션에서 보낸 기록이 없으면 `NONE`
+- 상태로도 가입 여부가 드러나지 않게: 보낼 메일이 없는 경우(가입하지 않은 메일의 비밀번호 찾기)에도 메일 서버 접속은 똑같이 하고, 처음 3초는 결과와 상관없이 PENDING으로 답함
+- FAILED면 1분 재전송 제한이 풀림(하루 5번에는 들어감). 1분 넘게 PENDING이면 서버가 꺼진 것으로 보고 FAILED로 답함
 
 ### 게스트
 - `member.is_guest = 1`인 행. 가입하면 같은 행을 UPDATE 하므로 리포트·일정이 그대로 이어짐

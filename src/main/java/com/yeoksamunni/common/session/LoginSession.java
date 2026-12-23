@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 public final class LoginSession {
 
     private static final String VERIFIED_EMAIL = "verifiedEmail";
+    private static final String EMAIL_REQUEST = "emailRequest"; // 마지막으로 인증번호를 요청한 ID
     private static final long VERIFIED_FOR = Duration.ofMinutes(30).toMillis();
 
     private LoginSession() {
@@ -24,6 +25,7 @@ public final class LoginSession {
     public static void login(HttpServletRequest request, MemberResponse member) {
         HttpSession session = renew(request);
         session.removeAttribute(VERIFIED_EMAIL);
+        session.removeAttribute(EMAIL_REQUEST);
         session.setAttribute(LoginInterceptor.LOGIN_MEMBER, member);
         session.setAttribute(LoginInterceptor.LOGIN_AT, LocalDateTime.now());
     }
@@ -39,8 +41,19 @@ public final class LoginSession {
     public static void clear(HttpServletRequest request) {
         HttpSession session = renew(request);
         session.removeAttribute(VERIFIED_EMAIL);
+        session.removeAttribute(EMAIL_REQUEST);
         session.removeAttribute(LoginInterceptor.LOGIN_MEMBER);
         session.removeAttribute(LoginInterceptor.LOGIN_AT);
+    }
+
+    public static void saveEmailRequest(HttpServletRequest request, Long requestId) {
+        request.getSession(true).setAttribute(EMAIL_REQUEST, requestId);
+    }
+
+    // 이 세션에서 보낸 적이 없으면 null
+    public static Long emailRequest(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        return session == null ? null : (Long) session.getAttribute(EMAIL_REQUEST);
     }
 
     public static void saveVerified(HttpServletRequest request, VerifiedEmail verified) {

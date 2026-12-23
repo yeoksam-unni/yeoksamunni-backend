@@ -31,7 +31,9 @@ class EmailAuthApiTest extends ApiTest {
     }
 
     private Browser.Result send(String to) {
-        return browser().post("/api/auth/email/send", mail(to, SIGNUP));
+        Browser.Result result = browser().post("/api/auth/email/send", mail(to, SIGNUP));
+        waitDelivered();
+        return result;
     }
 
     @Test
@@ -150,6 +152,7 @@ class EmailAuthApiTest extends ApiTest {
         // 가입하지 않은 메일의 비밀번호 찾기도 같은 응답이고, 메일은 가지 않음
         String nobody = newEmail();
         assertThat(browser().post("/api/auth/email/send", mail(nobody, PASSWORD_RESET)).status()).isEqualTo(204);
+        waitDelivered();
         verify(mailSender, never()).sendCode(eq(nobody), any(), anyString());
         assertThat(browser().post("/api/auth/email/verify", code(nobody, PASSWORD_RESET, "123456")).code())
                 .isEqualTo("CODE_MISMATCH");

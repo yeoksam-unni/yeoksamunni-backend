@@ -3,6 +3,7 @@ package com.yeoksamunni.auth.service;
 import com.yeoksamunni.auth.dao.EmailAuthDao;
 import com.yeoksamunni.auth.dto.EmailPurpose;
 import com.yeoksamunni.auth.dto.EmailVerification;
+import com.yeoksamunni.auth.dto.SendStatus;
 import com.yeoksamunni.auth.dto.VerifiedEmail;
 import com.yeoksamunni.common.exception.ApiException;
 import com.yeoksamunni.member.dao.MemberDao;
@@ -27,10 +28,12 @@ public class EmailAuthService {
     private final MemberDao memberDao;
     private final EmailSendLimiter sendLimiter;
     private final AuthMailSender mailSender;
+    private final EmailDelivery delivery;
     private final PasswordEncoder passwordEncoder;
 
     // 가입된 메일인지에 따라 달라지는 것은 메일 내용뿐. 응답, 한도, 저장하는 줄은 모두 같음
-    public void send(String rawEmail, EmailPurpose purpose) {
+    // 돌려주는 요청 ID는 세션에 넣고 발송 상태를 확인할 때 씀
+    public Long send(String rawEmail, EmailPurpose purpose) {
         if (!mailSender.available()) {
             throw unavailable();
         }
@@ -46,14 +49,18 @@ public class EmailAuthService {
 
         boolean joined = memberDao.countByEmail(email) > 0;
         try {
-            if (joined == (purpose == EmailPurpose.PASSWORD_RESET)) {
-                mailSender.sendCode(email, purpose, code);
-            } else if (joined) {
-                mailSender.sendAlreadyJoined(email);
-            } // 가입하지 않은 메일의 비밀번호 찾기: 아무것도 보내지 않음
-        } catch (TaskRejectedException e) {
+            delivery.deliver(verification.getId(), email, purpose, code, joined);
+        } catch (TaskRejectedException e) { // 보낼 메일이 너무 많이 밀림
+            delivery.failed(verification.getId(), email);
             throw unavailable();
         }
+        return verification.getId();
+    }
+
+    // requestId가 없거나 지난 기록이 지워졌으면 NONE
+    public SendStatus status(Long requestId) {
+        SendStatus status = requestId == null ? null : emailAuthDao.selectSendStatus(requestId);
+        return status == null ? SendStatus.NONE : status;
     }
 
     // 트랜잭션으로 묶지 않음: 틀렸을 때 예외가 나도 틀린 횟수는 남아야 함

@@ -33,6 +33,7 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | --- | --- | --- | --- |
 | GET | /api/health | 상태 확인 | X |
 | POST | /api/auth/email/send | 인증번호 보내기 {email, purpose: SIGNUP 또는 PASSWORD_RESET} | X |
+| GET | /api/auth/email/status | 이 세션에서 보낸 메일의 발송 상태 (NONE, PENDING, SENT, FAILED) | X |
 | POST | /api/auth/email/verify | 인증번호 확인 {email, purpose, code} | X |
 | POST | /api/members/signup | 회원가입 (이메일 인증 뒤, 바로 로그인됨) | X |
 | POST | /api/members/password/reset | 새 비밀번호 (이메일 인증 뒤) | X |

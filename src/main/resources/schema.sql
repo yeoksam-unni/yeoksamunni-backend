@@ -78,6 +78,17 @@ CREATE TABLE IF NOT EXISTS email_verification (
     KEY idx_ev_created (created_at)
 );
 
+-- 발송 상태: PENDING(보내는 중) / SENT / FAILED. 화면이 GET /api/auth/email/status 로 확인
+SET @ddl = IF((SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND table_name = 'email_verification' AND column_name = 'send_status') = 0,
+    'ALTER TABLE email_verification
+        ADD COLUMN send_status VARCHAR(10) NOT NULL DEFAULT ''PENDING'',
+        ADD COLUMN sent_at     DATETIME    NULL',
+    'DO 0');
+PREPARE add_columns FROM @ddl;
+EXECUTE add_columns;
+DEALLOCATE PREPARE add_columns;
+
 -- 메일 발송 한도. 한 줄을 조건부 UPDATE 해서 동시에 눌러도 한도를 넘지 않음. email이 '*'인 줄은 서비스 전체
 CREATE TABLE IF NOT EXISTS email_send_limit (
     email        VARCHAR(100) NOT NULL,

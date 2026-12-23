@@ -31,6 +31,7 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
 - 이메일 6자리 인증번호로 회원가입·비밀번호 찾기, 둘러보기(게스트)와 회원 전환, 세션 MySQL 저장(14일)
 - k6를 돌릴 때는 `SPRING_PROFILES_ACTIVE=local`을 붙여서 Spring을 켜야 함 (`tools/README.md`). 수정 전과 같은 결과(20개 저장, AI 80번) 확인
 - `./mvnw test`에 켜져 있는 MySQL이 필요해짐 (`yeoksam_test` DB를 만들어 씀)
+- 인증 메일 발송 상태(PENDING/SENT/FAILED)를 기록하고 화면에 보여줌. 가짜 메일 서버로 실패 → 다시 보내기 → 가입까지 확인
 - **아직 확인 못 함**
   - [ ] 실제 Gmail 발송: `MAIL_USERNAME`, `MAIL_PASSWORD`를 넣고 가입해 보기. 스팸함으로 가는지도
   - [ ] 아이폰 홈 화면 앱에서 인증번호 입력, 앱을 닫았다 열었을 때 로그인 유지
