@@ -29,7 +29,7 @@ onMounted(async () => {
       <h1>{{ member?.nickname }}님, 안녕하세요?</h1>
 
       <RouterLink class="start" to="/design">
-        <img src="/portrait.jpg" alt="" />
+        <img src="/opening/15.jpg" alt="" />
         <span class="btn primary">{{ changed ? '이어서 디자인하기' : '얼굴 디자인 시작하기' }}</span>
       </RouterLink>
 
