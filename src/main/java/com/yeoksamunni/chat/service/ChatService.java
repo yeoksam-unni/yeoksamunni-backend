@@ -7,12 +7,15 @@ import com.yeoksamunni.common.exception.NotFoundException;
 import com.yeoksamunni.face.dto.AiAnswer;
 import com.yeoksamunni.face.service.AiEngineClient;
 import com.yeoksamunni.report.dao.ReportDao;
+import com.yeoksamunni.report.dto.ReportDetailResponse;
 import com.yeoksamunni.report.dto.ReportQuestion;
+import com.yeoksamunni.report.service.ReportService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -28,6 +31,7 @@ public class ChatService {
     private final ChatDao chatDao;
     private final ReportDao reportDao;
     private final AiEngineClient aiEngineClient;
+    private final ReportService reportService;
     private final TransactionTemplate transaction;
 
     public List<ChatResponse> getMessages(Long memberId, Long reportId) {
@@ -36,7 +40,7 @@ public class ChatService {
     }
 
     public ChatResponse ask(Long memberId, Long reportId, String question) {
-        checkMine(memberId, reportId);
+        ReportDetailResponse report = reportService.getReport(memberId, reportId);     // 본인 리포트가 아니면 404
         List<ChatMessage> past = chatDao.selectByReport(reportId);
 
         // "그럼 3회는?"처럼 이어지는 질문을 이해하도록 최근 대화 2개와 직전 시술을 같이 보냄
@@ -45,7 +49,9 @@ public class ChatService {
                 .map(m -> Map.of("question", m.getQuestion(), "answer", m.getAnswer()))
                 .toList();
         List<Long> lastIds = past.isEmpty() ? List.of() : ids(past.getLast());
-        AiAnswer ai = aiEngineClient.ask(question.strip(), lastIds.size() == 1 ? lastIds.getFirst() : null, history);
+        // "울쎄라 하면 제 추구미에 가까워질까요?"에 답하도록 리포트의 추구미·편집·추천 시술도 같이 보냄
+        AiAnswer ai = aiEngineClient.ask(question.strip(), lastIds.size() == 1 ? lastIds.getFirst() : null, history,
+                reportContext(report));
 
         ChatMessage message = new ChatMessage();
         message.setReportId(reportId);
@@ -101,6 +107,40 @@ public class ChatService {
                         turn(p.getName() + " 몇 번 받아야 해요?", "ok", List.of(p.getProcedureId())),
                         turn(p.getName() + " 부작용이 있어요?", "ok", List.of(p.getProcedureId()))))
                 .toList();
+    }
+
+    // AI 서버 /rag/ask의 report 형식. 추천 이유의 필터 코드는 화면에 보이는 필터 이름으로 바꿈
+    static Map<String, Object> reportContext(ReportDetailResponse report) {
+        List<ReportDetailResponse.Edit> edits = report.edits() == null ? List.of() : report.edits();
+        Map<String, String> filterNames = new HashMap<>();
+        edits.forEach(e -> filterNames.put(e.filterCode(), e.filterName()));
+
+        Map<String, Object> context = new HashMap<>();
+        if (report.pursuit() != null) {
+            context.put("pursuit_types", report.pursuit().types());
+            context.put("pursuit_line", report.pursuit().line());
+        }
+        context.put("now_mood", report.nowMood());
+        context.put("face_shape", report.faceShape());
+        context.put("edits", edits.stream()
+                .filter(e -> e.filterName() != null && e.strength() != null)
+                .map(e -> Map.of("name", e.filterName(), "strength", e.strength()))
+                .toList());
+        context.put("recommendations", (report.recommendations() == null ? List.<ReportDetailResponse.Recommendation>of()
+                : report.recommendations()).stream()
+                .map(r -> {
+                    Map<String, Object> item = new HashMap<>();
+                    item.put("procedure_id", r.procedureId());
+                    item.put("name", r.name());
+                    item.put("level", r.level());
+                    item.put("reason", r.reason());
+                    item.put("reason_filters", r.reasonFilters() == null ? List.of() : r.reasonFilters().stream()
+                            .map(code -> filterNames.getOrDefault(code, code)).distinct().toList());
+                    item.put("alternatives", r.alternatives() == null ? List.of() : r.alternatives());
+                    return item;
+                })
+                .toList());
+        return context;
     }
 
     private static Map<String, Object> turn(String question, String status, List<Long> procedureIds) {
