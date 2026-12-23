@@ -41,6 +41,9 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .sub { color: var(--text-sub); }
 .error { color: var(--danger); font-size: 14px; line-height: 20px; }
 
+/* 폰에서는 화면이 뜨기 전 바탕도 앱과 같은 색 (홈 화면 앱을 열 때 색이 바뀌어 깜빡이지 않게) */
+@media (max-width: 480px) { body { background: var(--bg); } }
+
 /* 화면 틀: PC에서도 가운데 480px */
 .app { width: 100%; max-width: 480px; height: 100dvh; margin: 0 auto; overflow: hidden; background: var(--bg); }
 .screen { height: 100%; display: flex; flex-direction: column; }
@@ -84,7 +87,7 @@ h3 { font-size: 16px; line-height: 24px; font-weight: 700; }
 .opening.instant * { transition: none; }
 
 /* 로그인, 회원가입 */
-.auth .scroll { display: flex; flex-direction: column; gap: 16px; padding-bottom: 48px; }
+.auth .scroll { display: flex; flex-direction: column; gap: 16px; padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
 .auth .fields { display: grid; gap: 16px; }
 .auth .scroll::before, .auth .scroll::after { content: ''; margin: auto; }
 .wordmark { color: var(--primary); font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -.04em; }

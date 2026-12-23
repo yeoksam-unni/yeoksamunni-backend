@@ -1,6 +1,8 @@
 server:
   port: 8080
   forward-headers-strategy: none   # X-Forwarded-For를 믿지 않음. 배포에서만 caddy 주소를 정해서 켬 (deploy/docker-compose.yml)
+  mime-mappings:
+    webmanifest: application/manifest+json   # 홈 화면 앱 정보. 기본 목록에 없어서 직접 넣음
   servlet:
     session:
       timeout: 14d             # 마지막으로 쓴 뒤 14일
