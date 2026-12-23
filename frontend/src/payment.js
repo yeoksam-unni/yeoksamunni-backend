@@ -1,4 +1,4 @@
-// 크레딧 충전 (토스 테스트 결제창)
+// 크레딧 충전 (토스페이 테스트 결제창)
 import { createOrder } from './api'
 import { RETURN_KEY, write } from './paymentReturn'
 
@@ -30,6 +30,7 @@ export async function pay(productCode) {
   const back = (result) => `${location.origin}/?pay=${result}`
   await TossPayments(order.clientKey).payment({ customerKey: order.customerKey }).requestPayment({
     method: 'CARD',
+    card: { flowMode: 'DIRECT', easyPay: 'TOSSPAY' }, // 결제수단을 고르지 않고 토스페이가 바로 열림
     amount: { currency: 'KRW', value: order.amount },
     orderId: order.orderId,
     orderName: order.orderName,
