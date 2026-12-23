@@ -4,14 +4,14 @@
 // onJoinNeeded: 게스트가 쓸 수 없는 기능일 때
 export const session = { onExpired: () => {}, onJoinNeeded: () => {} }
 
-async function request(method, url, body) {
+async function request(method, url, body, extraHeaders = {}) {
   const isForm = body instanceof FormData
   let res
   try {
     res = await fetch('/api' + url, {
       method,
       // 사진(FormData)은 브라우저가 형식을 알아서 붙임
-      headers: body && !isForm ? { 'Content-Type': 'application/json' } : {},
+      headers: { ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...extraHeaders },
       body: body && !isForm ? JSON.stringify(body) : body,
     })
   } catch {
@@ -62,7 +62,8 @@ export const startFromChugumi = (body) => request('POST', '/faces/chugumi', body
 export const readFortune = (body) => request('POST', '/faces/fortune', body)
 
 // 리포트
-export const createReport = (body) => request('POST', '/reports', body)
+// requestKey: 같은 키로 여러 번 보내도 서버가 리포트를 하나만 만듦
+export const createReport = (body, requestKey) => request('POST', '/reports', body, { 'Idempotency-Key': requestKey })
 export const getReports = () => request('GET', '/reports')
 export const getReport = (id) => request('GET', `/reports/${id}`)
 export const updateReport = (id, body) => request('PATCH', `/reports/${id}`, body)

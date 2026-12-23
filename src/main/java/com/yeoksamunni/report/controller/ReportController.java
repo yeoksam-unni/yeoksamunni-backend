@@ -25,12 +25,13 @@ public class ReportController {
 
     private final ReportService reportService;
 
-    // 저장: 편집 기록 → 추천 계산 → 같이 저장
+    // 저장: 편집 기록 → 추천 계산 → 같이 저장. 같은 Idempotency-Key로 다시 오면 처음 만든 리포트를 돌려줌
     @PostMapping
     public ResponseEntity<ReportDetailResponse> create(
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
+            @RequestHeader(value = "Idempotency-Key", required = false) String requestKey,
             @Valid @RequestBody ReportCreateRequest request) {
-        ReportDetailResponse created = reportService.create(loginMember.getId(), request);
+        ReportDetailResponse created = reportService.create(loginMember.getId(), requestKey, request);
         return ResponseEntity.created(URI.create("/api/reports/" + created.id())).body(created);
     }
 

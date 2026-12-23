@@ -3,6 +3,7 @@ package com.yeoksamunni.report.service;
 import com.yeoksamunni.catalog.dao.CatalogDao;
 import com.yeoksamunni.catalog.dto.ProcedureRow;
 import com.yeoksamunni.common.exception.AiEngineException;
+import com.yeoksamunni.common.exception.ApiException;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
 import com.yeoksamunni.face.dto.AiFaceShape;
@@ -15,10 +16,15 @@ import com.yeoksamunni.report.dao.ReportDao;
 import com.yeoksamunni.report.dto.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -30,6 +36,7 @@ import java.util.stream.Collectors;
 public class ReportServiceImpl implements ReportService {
 
     static final int PURSUIT_RETRY_LIMIT = 3;       // AI 호출 비용이 들어서 제한
+    private static final int REQUEST_KEY_MAX = 64;   // report_request.request_key 길이
     private static final String NOTICE =
             "의학적 진단이 아닌 참고 정보예요. 비용과 효과는 병원과 개인에 따라 달라요. 시술 여부는 의료진과 상담해 주세요.";
 
@@ -40,6 +47,52 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     public ReportDetailResponse create(Long memberId, ReportCreateRequest request) {
+        return getReport(memberId, generate(memberId, null, request));
+    }
+
+    // AI를 기다리는 동안 DB 연결을 잡지 않고, 키가 바로 커밋되도록 @Transactional을 붙이지 않음
+    @Override
+    public ReportDetailResponse create(Long memberId, String requestKey, ReportCreateRequest request) {
+        if (isBlank(requestKey)) {
+            return create(memberId, request);
+        }
+        String key = requestKey.strip();
+        if (key.length() > REQUEST_KEY_MAX) {
+            throw new BadRequestException("요청 키는 " + REQUEST_KEY_MAX + "자 이하로 보내주세요");
+        }
+        String hash = hash(request);
+
+        // 1. AI를 부르기 전에 키부터 잡음. 동시에 와도 1건만 성공
+        try {
+            reportDao.insertRequest(memberId, key, hash);
+        } catch (DuplicateKeyException e) {
+            ReportRequestRow old = reportDao.selectRequest(memberId, key);
+            if (!old.getBodyHash().equals(hash)) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "REQUEST_KEY_REUSED",
+                        "같은 요청 키로 다른 내용을 보냈어요. 다시 시도해 주세요.");
+            }
+            if ("COMPLETED".equals(old.getStatus())) {
+                return getReport(memberId, old.getReportId());      // AI를 다시 부르지 않음
+            }
+            if (reportDao.restartRequest(memberId, key) == 0) {
+                throw new ApiException(HttpStatus.CONFLICT, "REQUEST_IN_PROGRESS",
+                        "리포트를 만들고 있어요. 잠시 후 내 리포트에서 확인해 주세요.");
+            }
+        }
+
+        // 2. 만들기. 키 완료 처리는 저장과 한 트랜잭션 (ReportSaver)
+        Long id;
+        try {
+            id = generate(memberId, key, request);
+        } catch (RuntimeException e) {
+            reportDao.failRequest(memberId, key);       // 같은 키로 다시 시도할 수 있게
+            throw e;
+        }
+        return getReport(memberId, id);
+    }
+
+    // AI에 물어보고 저장한 뒤 리포트 id를 돌려줌
+    private Long generate(Long memberId, String requestKey, ReportCreateRequest request) {
         Map<String, BigDecimal> edits = toMap(request.edits());
         Budget budget = request.budget() == null ? Budget.EFFECT : request.budget();
 
@@ -66,9 +119,7 @@ public class ReportServiceImpl implements ReportService {
         report.setPursuitTypes(String.join(",", pursuit.types()));
         report.setPursuitLine(pursuit.line());
         report.setSummary(ai.summary());
-        Long id = reportSaver.save(report, request.edits(), toReportProcedures(ai, procedureIds()));
-
-        return getReport(memberId, id);
+        return reportSaver.save(report, request.edits(), toReportProcedures(ai, procedureIds()), requestKey);
     }
 
     @Override
@@ -266,6 +317,16 @@ public class ReportServiceImpl implements ReportService {
 
     private static List<String> split(String joined) {
         return isBlank(joined) ? List.of() : List.of(joined.split(","));
+    }
+
+    // 요청 본문 요약. record라서 toString()에 모든 값이 들어감
+    private static String hash(ReportCreateRequest request) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(request.toString().getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static boolean isBlank(String text) {

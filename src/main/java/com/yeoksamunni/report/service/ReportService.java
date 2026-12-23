@@ -12,6 +12,9 @@ public interface ReportService {
 
     ReportDetailResponse create(Long memberId, ReportCreateRequest request);
 
+    // 같은 요청 키로 여러 번 와도 한 번만 만듦. 키가 없으면 위와 같음
+    ReportDetailResponse create(Long memberId, String requestKey, ReportCreateRequest request);
+
     List<ReportSummaryResponse> getMyReports(Long memberId);
 
     ReportDetailResponse getReport(Long memberId, Long reportId);

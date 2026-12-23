@@ -43,6 +43,18 @@ public interface ReportDao {
 
     int deleteQuestions(Long reportId);
 
+    // 요청 키 잡기. 이미 있으면 DuplicateKeyException
+    int insertRequest(@Param("memberId") Long memberId, @Param("key") String key, @Param("hash") String hash);
+
+    ReportRequestRow selectRequest(@Param("memberId") Long memberId, @Param("key") String key);
+
+    // 실패했거나 멈춘 키를 다시 잡음 (0이면 처리 중)
+    int restartRequest(@Param("memberId") Long memberId, @Param("key") String key);
+
+    int finishRequest(@Param("memberId") Long memberId, @Param("key") String key, @Param("reportId") Long reportId);
+
+    int failRequest(@Param("memberId") Long memberId, @Param("key") String key);
+
     // report_edit, report_procedure는 ON DELETE CASCADE로 같이 삭제
     int delete(@Param("id") Long id, @Param("memberId") Long memberId);
 }

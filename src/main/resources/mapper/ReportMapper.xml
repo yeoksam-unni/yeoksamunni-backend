@@ -118,6 +118,39 @@
         WHERE report_id = #{reportId}
     </delete>
 
+    <insert id="insertRequest">
+        INSERT INTO report_request (member_id, request_key, body_hash, status)
+        VALUES (#{memberId}, #{key}, #{hash}, 'PROCESSING')
+    </insert>
+
+    <select id="selectRequest" resultType="com.yeoksamunni.report.dto.ReportRequestRow">
+        SELECT status, body_hash, report_id
+        FROM report_request
+        WHERE member_id = #{memberId} AND request_key = #{key}
+    </select>
+
+    <!-- 실패했거나 5분 넘게 멈춘 요청을 다시 잡음. 동시에 와도 1건만 1을 받음
+         updated_at을 직접 바꿔야 함: PROCESSING → PROCESSING은 값이 그대로라 자동으로 안 바뀌고, 그러면 모두 1을 받음 -->
+    <update id="restartRequest">
+        UPDATE report_request
+        SET status = 'PROCESSING', updated_at = NOW()
+        WHERE member_id = #{memberId} AND request_key = #{key}
+          AND (status = 'FAILED' OR (status = 'PROCESSING' AND updated_at &lt; NOW() - INTERVAL 5 MINUTE))
+    </update>
+
+    <!-- 0이면 다른 요청이 먼저 끝낸 것 -->
+    <update id="finishRequest">
+        UPDATE report_request
+        SET status = 'COMPLETED', report_id = #{reportId}
+        WHERE member_id = #{memberId} AND request_key = #{key} AND status != 'COMPLETED'
+    </update>
+
+    <update id="failRequest">
+        UPDATE report_request
+        SET status = 'FAILED'
+        WHERE member_id = #{memberId} AND request_key = #{key} AND status = 'PROCESSING'
+    </update>
+
     <delete id="delete">
         DELETE FROM report
         WHERE id = #{id} AND member_id = #{memberId}

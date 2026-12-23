@@ -258,6 +258,21 @@ PREPARE add_columns FROM @ddl;
 EXECUTE add_columns;
 DEALLOCATE PREPARE add_columns;
 
+-- 리포트 생성 요청 키: 같은 요청이 여러 번 와도 한 번만 처리
+CREATE TABLE IF NOT EXISTS report_request (
+    id           BIGINT      NOT NULL AUTO_INCREMENT,
+    member_id    BIGINT      NOT NULL,
+    request_key  VARCHAR(64) NOT NULL,
+    body_hash    CHAR(64)    NOT NULL,                  -- 같은 키에 다른 내용이 왔는지 확인
+    status       VARCHAR(12) NOT NULL,                  -- PROCESSING, COMPLETED, FAILED
+    report_id    BIGINT      NULL,
+    created_at   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_report_request (member_id, request_key),
+    CONSTRAINT fk_report_request_member FOREIGN KEY (member_id) REFERENCES member (id) ON DELETE CASCADE
+);
+
 -- 리포트에 대한 챗봇 대화. question은 전화번호·이메일 등을 가린 질문
 CREATE TABLE IF NOT EXISTS chat_message (
     id            BIGINT        NOT NULL AUTO_INCREMENT,

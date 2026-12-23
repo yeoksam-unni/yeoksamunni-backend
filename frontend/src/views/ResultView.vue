@@ -21,11 +21,24 @@ onMounted(async () => {
   if (strongest) title.value = `${filterName(strongest.filterCode)} 중심 디자인`
 })
 
+// 같은 내용으로 다시 누르면 같은 키를 보내서 리포트가 하나만 생김. 내용을 바꾸면 다른 요청이라 새 키
+let lastBody = ''
+let requestKey = ''
+function keyFor(body) {
+  const text = JSON.stringify(body)
+  if (text !== lastBody) {
+    lastBody = text
+    // randomUUID는 https나 localhost에서만 있음
+    requestKey = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  }
+  return requestKey
+}
+
 async function create() {
   error.value = ''
   saving.value = true
   try {
-    const report = await createReport({
+    const body = {
       edits: editList.value,
       areas: areas.value,
       title: title.value,
@@ -33,7 +46,8 @@ async function create() {
       image: face.value.photo,
       landmarks: face.value.landmarks,
       moodConsent: moodConsent.value,
-    })
+    }
+    const report = await createReport(body, keyFor(body))
     reportId.value = report.id
     router.replace(`/reports/${report.id}`)
   } catch (e) {
