@@ -29,7 +29,13 @@ public interface ReportDao {
     int updateReport(@Param("id") Long id, @Param("memberId") Long memberId,
                      @Param("title") String title, @Param("memo") String memo);
 
+    // 횟수(pursuit_retry)는 바꾸지 않음
     int updatePursuit(Report report);
+
+    // 한도 안일 때만 +1 (0이면 한도 초과)
+    int increasePursuitRetry(@Param("id") Long id, @Param("memberId") Long memberId, @Param("limit") int limit);
+
+    int decreasePursuitRetry(Long id);
 
     List<ReportQuestion> selectQuestions(Long reportId);
 

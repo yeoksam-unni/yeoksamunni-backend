@@ -2,6 +2,7 @@ package com.yeoksamunni.report;
 
 import com.yeoksamunni.catalog.dao.CatalogDao;
 import com.yeoksamunni.catalog.dto.ProcedureRow;
+import com.yeoksamunni.common.exception.AiEngineException;
 import com.yeoksamunni.common.exception.BadRequestException;
 import com.yeoksamunni.common.exception.NotFoundException;
 import com.yeoksamunni.face.dto.AiMood;
@@ -15,6 +16,7 @@ import com.yeoksamunni.report.service.ReportServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -110,6 +112,20 @@ class ReportServiceImplTest {
         reportService.updatePursuit(1L, 10L, new PursuitRequest(null, "내가 쓴 문장"));
         verifyNoInteractions(ai);
         assertThat(report.getPursuitLine()).isEqualTo("내가 쓴 문장");
+    }
+
+    @Test
+    void 다른_문장_보기에서_AI가_실패하면_횟수를_돌려준다() {
+        Report report = new Report();
+        report.setPursuitTypes("시크");
+        when(reportDao.selectByIdAndMember(10L, 1L)).thenReturn(report);
+        when(reportDao.increasePursuitRetry(10L, 1L, 3)).thenReturn(1);
+        when(ai.pursuitMood(any(), any())).thenThrow(new AiEngineException(HttpStatus.SERVICE_UNAVAILABLE, "꺼짐"));
+
+        assertThatThrownBy(() -> reportService.updatePursuit(1L, 10L, new PursuitRequest(List.of("시크"), null)))
+                .isInstanceOf(AiEngineException.class);
+        verify(reportDao).decreasePursuitRetry(10L);
+        verify(reportDao, never()).updatePursuit(any());
     }
 
     @Test

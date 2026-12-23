@@ -111,15 +111,23 @@ public class ReportServiceImpl implements ReportService {
             if (types.isEmpty()) {
                 throw new BadRequestException("분위기를 골라주세요");
             }
-            if (new HashSet<>(types).equals(new HashSet<>(now))) {      // 같은 분위기로 다른 문장 보기
-                if (report.getPursuitRetry() >= PURSUIT_RETRY_LIMIT) {
+            boolean counted = new HashSet<>(types).equals(new HashSet<>(now));      // 같은 분위기로 다른 문장 보기
+            if (counted) {
+                // 검사와 +1을 한 문장으로 해서 동시에 와도 3번만 통과. AI 비용이 들기 전에 막음
+                if (reportDao.increasePursuitRetry(reportId, memberId, PURSUIT_RETRY_LIMIT) == 0) {
                     throw new BadRequestException("다른 문장은 " + PURSUIT_RETRY_LIMIT + "번까지 볼 수 있어요. 직접 수정해보세요.");
                 }
-                report.setPursuitRetry(report.getPursuitRetry() + 1);
             }
-            Map<String, BigDecimal> edits = new LinkedHashMap<>();
-            reportDao.selectEdits(reportId).forEach(e -> edits.put(e.getFilterCode(), e.getStrength()));
-            report.setPursuitLine(aiEngineClient.pursuitMood(edits, types).line());
+            try {
+                Map<String, BigDecimal> edits = new LinkedHashMap<>();
+                reportDao.selectEdits(reportId).forEach(e -> edits.put(e.getFilterCode(), e.getStrength()));
+                report.setPursuitLine(aiEngineClient.pursuitMood(edits, types).line());
+            } catch (RuntimeException e) {
+                if (counted) {
+                    reportDao.decreasePursuitRetry(reportId);       // 문장을 못 받았으면 횟수를 돌려줌
+                }
+                throw e;
+            }
         }
         report.setPursuitTypes(String.join(",", types));
         reportDao.updatePursuit(report);

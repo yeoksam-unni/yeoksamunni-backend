@@ -80,9 +80,22 @@
     <update id="updatePursuit" parameterType="com.yeoksamunni.report.dto.Report">
         UPDATE report
         SET pursuit_types = #{pursuitTypes},
-            pursuit_line  = #{pursuitLine},
-            pursuit_retry = #{pursuitRetry}
+            pursuit_line  = #{pursuitLine}
         WHERE id = #{id}
+    </update>
+
+    <!-- 한도 안일 때만 +1. 반환값 0이면 한도 초과 -->
+    <update id="increasePursuitRetry">
+        UPDATE report
+        SET pursuit_retry = pursuit_retry + 1
+        WHERE id = #{id} AND member_id = #{memberId} AND pursuit_retry &lt; #{limit}
+    </update>
+
+    <!-- AI가 실패하면 되돌림 -->
+    <update id="decreasePursuitRetry">
+        UPDATE report
+        SET pursuit_retry = pursuit_retry - 1
+        WHERE id = #{id} AND pursuit_retry &gt; 0
     </update>
 
     <select id="selectQuestions" parameterType="long" resultType="com.yeoksamunni.report.dto.ReportQuestion">
