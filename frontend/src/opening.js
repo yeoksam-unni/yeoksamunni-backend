@@ -36,3 +36,8 @@ export function firstOpening() {
   } catch { /* 기록하지 못해도 화면은 보여줌 */ }
   return true
 }
+
+// 오프닝을 처음부터 다시 보여줌 (탈퇴한 뒤)
+export function forgetOpening() {
+  try { sessionStorage.removeItem(KEY) } catch { /* 저장소를 못 쓰면 원래 매번 보임 */ }
+}

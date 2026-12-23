@@ -6,6 +6,7 @@ import TabBar from '../components/TabBar.vue'
 import WithdrawDialog from '../components/WithdrawDialog.vue'
 import { dateTimeText, phoneText } from '../format'
 import { member } from '../member'
+import { forgetOpening } from '../opening'
 import { goLogin } from '../router'
 
 const reports = ref([])
@@ -65,10 +66,14 @@ async function savePhone() {
   }
 }
 
-// "탈퇴했어요."가 서서히 나타나고(1초) 잠시 보인 뒤 오프닝으로
+// 인사 문구가 천천히 나타나고(1.5초, style.css의 .farewell) 1초 더 보인 뒤 오프닝으로. 움직임 줄이기면 1.5초만 보여줌
 function onWithdrawn() {
   left.value = true
-  leaving = setTimeout(() => goLogin('/opening'), 2200)
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  leaving = setTimeout(() => {
+    forgetOpening()
+    goLogin('/opening')
+  }, still ? 1500 : 2500)
 }
 onBeforeUnmount(() => clearTimeout(leaving))
 
@@ -84,7 +89,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <main v-if="left" class="screen farewell"><p role="alert">탈퇴했어요.</p></main>
+  <main v-if="left" class="screen farewell"><p role="alert">탈퇴했어요.<br />그동안 이용해 주셔서 감사해요</p></main>
   <main v-else class="screen">
     <header class="bar">
       <RouterLink class="logo" to="/">역삼언니</RouterLink>
