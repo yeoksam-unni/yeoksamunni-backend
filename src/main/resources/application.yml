@@ -114,7 +114,7 @@ yeoksam:
       - { code: credit-50, name: 크레딧 50개, amount: 1000, credits: 50 }
       - { code: credit-170, name: 크레딧 170개, amount: 3000, credits: 170 }
       - { code: credit-300, name: 크레딧 300개, amount: 5000, credits: 300 }
-  toss:                           # 토스페이먼츠 테스트 키. 환경변수로만 (test_ck_, test_sk_가 아니면 서버가 안 켜짐. 비우면 충전만 막힘)
+  toss:                           # 토스페이먼츠 테스트 키. 환경변수로만 (test_gck_, test_gsk_가 아니면 서버가 안 켜짐. 비우면 충전만 막힘)
     url: https://api.tosspayments.com
     client-key: ${TOSS_CLIENT_KEY:}
     secret-key: ${TOSS_SECRET_KEY:}

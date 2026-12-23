@@ -36,8 +36,8 @@ public class TossClient {
         this.clientKey = clientKey.strip();
         String secret = secretKey.strip();
         if (!this.clientKey.isEmpty() || !secret.isEmpty()) {
-            checkTestKey("TOSS_CLIENT_KEY", this.clientKey, "test_ck_");
-            checkTestKey("TOSS_SECRET_KEY", secret, "test_sk_");
+            checkTestKey("TOSS_CLIENT_KEY", this.clientKey, "test_gck_");
+            checkTestKey("TOSS_SECRET_KEY", secret, "test_gsk_");
         }
 
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(
@@ -50,10 +50,10 @@ public class TossClient {
                 .build();
     }
 
-    // 실제 결제 키(live_)나 결제위젯 키(test_gck_, test_gsk_)면 서버를 켜지 않음
+    // 실제 결제 키(live_)나 구버전 결제창 키(test_ck_, test_sk_)면 서버를 켜지 않음
     private static void checkTestKey(String name, String key, String prefix) {
         if (!key.startsWith(prefix)) {
-            throw new IllegalStateException(name + "는 " + prefix + "로 시작하는 토스 'API 개별 연동' 테스트 키여야 해요. "
+            throw new IllegalStateException(name + "는 " + prefix + "로 시작하는 토스 '주문서형, 결제창형 연동' 테스트 키여야 해요 (예전 test_ck_, test_sk_ 키는 쓸 수 없어요). "
                     + "결제를 쓰지 않으려면 TOSS_CLIENT_KEY와 TOSS_SECRET_KEY를 둘 다 비워두세요.");
         }
     }

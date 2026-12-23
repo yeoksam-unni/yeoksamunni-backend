@@ -12,12 +12,12 @@ class TossClientUnitTest {
 
     @ParameterizedTest
     @CsvSource({
-            "live_ck_FAKE, test_sk_FAKE",
-            "test_ck_FAKE, live_sk_FAKE",
-            "test_gck_FAKE, test_gsk_FAKE",     // 결제위젯 키
-            "test_sk_FAKE, test_ck_FAKE",       // 서로 바꿔 넣음
-            "test_ck_FAKE, ''",
-            "'', test_sk_FAKE"})
+            "live_gck_FAKE, test_gsk_FAKE",
+            "test_gck_FAKE, live_gsk_FAKE",
+            "test_ck_FAKE, test_sk_FAKE",     // 구버전 결제창 키
+            "test_gsk_FAKE, test_gck_FAKE",       // 서로 바꿔 넣음
+            "test_gck_FAKE, ''",
+            "'', test_gsk_FAKE"})
     void 테스트_키가_아니면_만들_수_없고_키는_문구에_나오지_않는다(String clientKey, String secretKey) {
         assertThatThrownBy(() -> new TossClient("http://localhost", clientKey, secretKey))
                 .isInstanceOf(IllegalStateException.class)
@@ -28,6 +28,6 @@ class TossClientUnitTest {
     @Test
     void 둘_다_비우면_켜지지만_결제는_꺼진다() {
         assertThat(new TossClient("http://localhost", "", "").enabled()).isFalse();
-        assertThat(new TossClient("http://localhost", "test_ck_FAKE", "test_sk_FAKE").enabled()).isTrue();
+        assertThat(new TossClient("http://localhost", "test_gck_FAKE", "test_gsk_FAKE").enabled()).isTrue();
     }
 }

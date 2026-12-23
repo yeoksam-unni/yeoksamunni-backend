@@ -110,8 +110,8 @@ JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥
 ## 크레딧과 테스트 결제 (토스페이먼츠)
 - 비용·기본 지급량·상품은 `application.yml`의 `yeoksam.credit`, `yeoksam.payment`
 - **테스트 모드만** 씁니다. 실제 돈은 오가지 않습니다
-- 환경변수 `TOSS_CLIENT_KEY`(`test_ck_...`), `TOSS_SECRET_KEY`(`test_sk_...`). 토스 개발자센터 → API 키 → **API 개별 연동 키**. 결제위젯 키(`test_gck_`, `test_gsk_`)는 안 됩니다
-- 로컬은 시작 스크립트가 이 폴더의 `.env`를 읽습니다. 두 줄이 모두 없으면 토스 개발 문서에 공개된 테스트 키를 자동으로 넣고, 이미 있으면 건드리지 않습니다. IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
+- 환경변수 `TOSS_CLIENT_KEY`(`test_gck_...`), `TOSS_SECRET_KEY`(`test_gsk_...`). 토스 [결제창형](https://docs.tosspayments.com/guides/v2/payment-widget/integration-window)에 쓰는 **주문서형, 결제창형 연동 키**이고, 내 상점 키는 전자결제를 신청해야 나옵니다. 구버전 결제창 키(`test_ck_`, `test_sk_`)는 안 됩니다
+- 로컬은 시작 스크립트가 이 폴더의 `.env`를 읽습니다. 두 줄이 모두 없으면 토스 개발 문서에 공개된 테스트 키를 자동으로 넣고, 이미 있으면 건드리지 않습니다(구버전 키만 주석으로 바꾸고 새 키를 넣음). IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
 - 다른 키를 넣으면 서버가 켜지지 않습니다. 둘 다 비우면 충전만 안 되고 나머지는 됩니다
 
 ## 내 GMS 키

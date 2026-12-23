@@ -3,13 +3,13 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { getCredit, getLedger, getOrder, getProducts } from '../api'
-import { allowLeave } from '../back'
+import { allowLeave, useBackClose } from '../back'
 import BackButton from '../components/BackButton.vue'
 import CreditList from '../components/CreditList.vue'
 import TabBar from '../components/TabBar.vue'
 import { changed } from '../design'
 import { joinMessage, member } from '../member'
-import { forgetOrder, lastOrder, pay } from '../payment'
+import { closePay, forgetOrder, lastOrder, pay, payOpen } from '../payment'
 
 const PAGE = 20 // 서버가 한 번에 주는 내역 수
 const credit = ref(null)
@@ -70,6 +70,9 @@ async function loadMore() {
   }
 }
 
+useBackClose(payOpen, closePay)
+onBeforeUnmount(closePay)
+
 async function charge(product) {
   if (member.value.guest) {
     joinMessage.value = '크레딧 충전은 가입하면 할 수 있어요.'
@@ -82,10 +85,9 @@ async function charge(product) {
   try {
     await pay(product.code)
   } catch (e) {
-    allowLeave(false)
-    // 결제창을 닫은 것은 오류가 아님
-    if (!['USER_CANCEL', 'PAY_PROCESS_CANCELED'].includes(e.code)) error.value = e.message
+    error.value = e.message
   } finally {
+    allowLeave(false)
     paying.value = ''
   }
 }

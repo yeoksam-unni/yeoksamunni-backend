@@ -180,10 +180,16 @@ if ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^MAIL_PASSWORD=.'
 
 # 크레딧 충전용 토스 테스트 키 (같은 .env에 저장). 둘 다 없으면 토스 개발 문서에 공개된 테스트 키를 넣음. 이미 있으면 건드리지 않음
 # 누구나 쓰는 테스트 키라 실제 돈은 오가지 않음. 라이브 키는 여기에 넣지 말 것
+# 예전 결제창 키(test_ck_, test_sk_)는 이제 쓸 수 없어서 주석으로 바꾸고, 아래에서 새 키를 넣음 (2026-12-24)
+if ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^TOSS_CLIENT_KEY=test_ck_' $mailFile) -and (Select-String -Quiet -Pattern '^TOSS_SECRET_KEY=test_sk_' $mailFile)) {
+  $newEnv = [IO.File]::ReadAllText($mailFile) -replace '(?m)^(TOSS_(CLIENT|SECRET)_KEY=test_[cs]k_)', '# 예전 키 $1'
+  [IO.File]::WriteAllText($mailFile, $newEnv, (New-Object Text.UTF8Encoding $false))
+  Write-Host '예전 토스 테스트 키는 쓸 수 없어서 .env에 주석으로 남겼어요'
+}
 if (-not ((Test-Path $mailFile) -and (Select-String -Quiet -Pattern '^TOSS_(CLIENT|SECRET)_KEY=.' $mailFile))) {
   $gap = ''   # 마지막 줄에 줄바꿈이 없으면 이어 붙지 않게
   if ((Test-Path $mailFile) -and [IO.File]::ReadAllText($mailFile) -match '[^\n]\z') { $gap = "`n" }
-  [IO.File]::AppendAllText($mailFile, "${gap}TOSS_CLIENT_KEY=test_ck_ALnQvDd2VJqOwQ0XeeYP3Mj7X41m`nTOSS_SECRET_KEY=test_sk_yL0qZ4G1VO59aYeGeKeB8oWb2MQY`n", (New-Object Text.UTF8Encoding $false))
+  [IO.File]::AppendAllText($mailFile, "${gap}TOSS_CLIENT_KEY=test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm`nTOSS_SECRET_KEY=test_gsk_docs_OaPz8L5KdmQXkzRz3y47BMw6`n", (New-Object Text.UTF8Encoding $false))
   Write-Host '크레딧 충전용 토스 공개 테스트 키를 넣었어요'
 }
 if ((Select-String -Quiet -Pattern '^TOSS_CLIENT_KEY=.' $mailFile) -and (Select-String -Quiet -Pattern '^TOSS_SECRET_KEY=.' $mailFile)) {

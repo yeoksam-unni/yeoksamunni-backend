@@ -136,10 +136,12 @@ Claude Code에서 이어서 작업할 때 먼저 읽을 문서. 기능별 화면
   - [ ] 진짜 GMS 키로 확인 (틀린 키가 401인 것만 실제 GMS로 확인함)
   - [ ] 내 키가 중간에 만료되면 AI가 준비된 문장으로 답하고, 사용자에게 따로 알려주지 않음
 
-## 토스페이로 바로 열기 (2026-12-23)
-- `payment.js`: `method: 'CARD'` + `card: { flowMode: 'DIRECT', easyPay: 'TOSSPAY' }` ([공식 문서](https://docs.tosspayments.com/guides/v2/payment-window/integration-direct)). 서버 코드는 그대로
-- [ ] **실제 창은 아직 못 봄.** 확인하던 맥이 핫스팟이라 싱가포르 IP로 나가서, 토스 API가 `API_KEY_ACCESS_DENIED`(403)로 막음. 이때는 예전 카드 결제창도 안 열렸음. 한국 IP로 나가는 와이파이에서 충전을 눌러 확인
-- 한국에서도 403이면 토스 상점관리자의 "API 키 접근 정책" 확인. 토스페이만 안 열리면 이 줄을 지우면 예전처럼 결제수단 선택 창이 열림
+## 토스 결제창형으로 바꿈 (2026-12-24)
+- 구버전 결제창(`payment().requestPayment()`, `test_ck_` 키)은 테스트 결제창이 토스 서버 500(`COMMON_ERROR`, `sessions/px`)으로 안 열림. 키·결제수단·금액·SDK 버전을 바꿔도 같았고, 새 방식은 같은 환경에서 열림
+- `payment.js`: `widgets().renderPaymentWindow()` ([공식 문서](https://docs.tosspayments.com/guides/v2/payment-widget/integration-window)). 결제수단은 이 창에서 고름. 승인·조회 API와 크레딧 지급은 그대로
+- 키는 `test_gck_`, `test_gsk_`만 됨 (`TossClient`). 시작 스크립트가 `.env`의 예전 키를 주석으로 바꾸고 공개 테스트 키를 넣음. **배포 서버의 `deploy/.env`는 직접 바꿔야 서버가 켜짐**
+- 가상계좌는 입금 전 상태를 처리하지 않으므로 결제수단에 넣지 말 것 (공개 테스트 키의 창에는 없음)
+- [ ] 토스 앱으로 인증한 뒤 승인과 충전까지 (휴대폰 필요)
 
 ## 이메일로 리포트 받기 + 예비 Gmail (2026-12-23)
 - **보내기**: `POST /api/reports/{id}/email`. 회원은 가입한 이메일, 게스트는 입력한 이메일. 메일에는 링크만 있고 이름·시술·사진은 없음. 다 보낼 때까지 기다렸다가 답함

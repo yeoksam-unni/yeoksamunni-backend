@@ -1,4 +1,4 @@
-// 크레딧 충전 (토스페이 테스트 결제창)
+// 크레딧 충전 (토스페이먼츠 테스트 결제창)
 import { createOrder } from './api'
 import { RETURN_KEY, write } from './paymentReturn'
 
@@ -21,23 +21,45 @@ function loadSdk() {
   return sdk
 }
 
-// 결제창 열기. 끝나면 토스가 successUrl이나 failUrl로 화면을 이동시킴
+// 토스 결제창(결제창형)을 띄움. 결제수단을 고르고 인증이 끝나면 토스가 successUrl이나 failUrl로 화면을 이동시킴
+// 결제하지 않고 창을 닫으면 끝나고, 결제할 수 없으면 창을 닫고 오류를 던짐
+let closeWindow = null
 export async function pay(productCode) {
   const TossPayments = await loadSdk()
   const order = await createOrder(productCode)
   write(() => localStorage, ORDER_KEY, order.orderId)
+
+  const widgets = TossPayments(order.clientKey).widgets({ customerKey: order.customerKey })
+  await widgets.setAmount({ currency: 'KRW', value: order.amount })
+  const paymentWindow = await widgets.renderPaymentWindow({
+    orderName: order.orderName,
+    variantKey: { paymentMethod: 'DEFAULT', agreement: 'AGREEMENT' },
+  })
   // 토스가 주소 뒤에 ?paymentKey=...를 붙이므로 해시(#) 주소 대신 쿼리로 받음
   const back = (result) => `${location.origin}/?pay=${result}`
-  await TossPayments(order.clientKey).payment({ customerKey: order.customerKey }).requestPayment({
-    method: 'CARD',
-    card: { flowMode: 'DIRECT', easyPay: 'TOSSPAY' }, // 결제수단을 고르지 않고 토스페이가 바로 열림
-    amount: { currency: 'KRW', value: order.amount },
-    orderId: order.orderId,
-    orderName: order.orderName,
-    successUrl: back('success'),
-    failUrl: back('fail'),
-  })
+  try {
+    await new Promise((resolve, reject) => {
+      closeWindow = resolve
+      paymentWindow.on('cancel', resolve)
+      paymentWindow.on('paymentRequest', () => widgets.requestPayment({
+        orderId: order.orderId,
+        orderName: order.orderName,
+        successUrl: back('success'),
+        failUrl: back('fail'),
+      }).catch((e) => {
+        // 토스페이 등을 닫은 것이면 결제창은 그대로 두고 다른 수단을 고르게 함
+        if (!['USER_CANCEL', 'PAY_PROCESS_CANCELED'].includes(e.code)) reject(e)
+      }))
+    })
+  } finally {
+    closeWindow = null
+    await paymentWindow.destroy().catch(() => {}) // 이미 닫혔으면 그만
+  }
 }
+
+// 뒤로가기를 누르면 화면은 그대로 두고 결제창만 닫음
+export const payOpen = () => !!closeWindow
+export const closePay = () => closeWindow?.()
 
 export function paymentReturn() {
   try { return JSON.parse(sessionStorage.getItem(RETURN_KEY)) } catch { return null }

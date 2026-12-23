@@ -129,9 +129,15 @@ fi
 
 # 크레딧 충전용 토스 테스트 키 (같은 .env에 저장). 둘 다 없으면 토스 개발 문서에 공개된 테스트 키를 넣음. 이미 있으면 건드리지 않음
 # 누구나 쓰는 테스트 키라 실제 돈은 오가지 않음. 라이브 키는 여기에 넣지 말 것
+# 예전 결제창 키(test_ck_, test_sk_)는 이제 쓸 수 없어서 주석으로 바꾸고, 아래에서 새 키를 넣음 (2026-12-24)
+if grep -q '^TOSS_CLIENT_KEY=test_ck_' "$BE/.env" 2>/dev/null && grep -q '^TOSS_SECRET_KEY=test_sk_' "$BE/.env"; then
+  NEW_ENV="$(sed -E 's/^(TOSS_(CLIENT|SECRET)_KEY=test_[cs]k_)/# 예전 키 \1/' "$BE/.env")" && [ -n "$NEW_ENV" ] && printf '%s\n' "$NEW_ENV" > "$BE/.env"
+  unset NEW_ENV
+  echo "예전 토스 테스트 키는 쓸 수 없어서 .env에 주석으로 남겼어요"
+fi
 if ! grep -qE '^TOSS_(CLIENT|SECRET)_KEY=.' "$BE/.env" 2>/dev/null; then
   [ -s "$BE/.env" ] && [ -n "$(tail -c 1 "$BE/.env")" ] && echo >> "$BE/.env"   # 마지막 줄에 줄바꿈이 없으면 이어 붙지 않게
-  (umask 077; printf 'TOSS_CLIENT_KEY=%s\nTOSS_SECRET_KEY=%s\n' "test_ck_ALnQvDd2VJqOwQ0XeeYP3Mj7X41m" "test_sk_yL0qZ4G1VO59aYeGeKeB8oWb2MQY" >> "$BE/.env")
+  (umask 077; printf 'TOSS_CLIENT_KEY=%s\nTOSS_SECRET_KEY=%s\n' "test_gck_docs_Ovk5rk1EwkEbP0W43n07xlzm" "test_gsk_docs_OaPz8L5KdmQXkzRz3y47BMw6" >> "$BE/.env")
   echo "크레딧 충전용 토스 공개 테스트 키를 넣었어요"
 fi
 if grep -q '^TOSS_CLIENT_KEY=.' "$BE/.env" && grep -q '^TOSS_SECRET_KEY=.' "$BE/.env"; then

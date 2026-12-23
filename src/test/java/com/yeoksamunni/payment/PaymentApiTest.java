@@ -23,7 +23,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMoc
 import static org.assertj.core.api.Assertions.assertThat;
 
 // 주문 → 승인 → 충전. 토스만 WireMock으로 대신함
-@TestPropertySource(properties = {"yeoksam.toss.client-key=test_ck_FAKE", "yeoksam.toss.secret-key=test_sk_FAKE"})
+@TestPropertySource(properties = {"yeoksam.toss.client-key=test_gck_FAKE", "yeoksam.toss.secret-key=test_gsk_FAKE"})
 class PaymentApiTest extends ApiTest {
 
     private static final String CONFIRM = "/v1/payments/confirm";
@@ -54,8 +54,8 @@ class PaymentApiTest extends ApiTest {
         Browser.Result order = browser.post("/api/payments/orders", Map.of("productCode", "credit-50", "amount", 1));
         assertThat(order.status()).isEqualTo(201);
         assertThat(order.body().path("amount").asInt()).isEqualTo(1000);        // 화면이 보낸 금액은 무시
-        assertThat(order.body().path("clientKey").asString()).isEqualTo("test_ck_FAKE");
-        assertThat(order.body().toString()).doesNotContain("test_sk_");
+        assertThat(order.body().path("clientKey").asString()).isEqualTo("test_gck_FAKE");
+        assertThat(order.body().toString()).doesNotContain("test_gsk_");
         return order.body().path("orderId").asString();
     }
 
@@ -103,7 +103,7 @@ class PaymentApiTest extends ApiTest {
         assertThat(status(result)).isEqualTo("DONE");
         assertThat(balance()).isEqualTo(100);
         toss.verify(postRequestedFor(urlEqualTo(CONFIRM))
-                .withBasicAuth(new com.github.tomakehurst.wiremock.client.BasicCredentials("test_sk_FAKE", ""))
+                .withBasicAuth(new com.github.tomakehurst.wiremock.client.BasicCredentials("test_gsk_FAKE", ""))
                 .withHeader("Content-Length", matching("\\d+"))
                 .withHeader("Idempotency-Key", equalTo(orderId)));
     }
