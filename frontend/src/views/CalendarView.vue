@@ -1,7 +1,9 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { createSchedule, deleteSchedule, getSchedules, updateSchedule } from '../api'
+import BackButton from '../components/BackButton.vue'
 import TabBar from '../components/TabBar.vue'
+import { useBackClose, useUnsaved } from '../back'
 import { dateText, dayKey, timeText } from '../format'
 import { downtimeDays, downtimeSplit, parseDowntime } from '../downtime'
 import { loadProcedures, procedureGroups, procedures } from '../procedures'
@@ -68,10 +70,26 @@ async function load() {
   }
 }
 
+// 입력하던 일정 닫기. 바꾼 내용이 있으면 먼저 물어봄
+let before = ''
+const LOSE = '입력하던 일정이 저장되지 않아요. 나갈까요?'
+const dirty = () => !!form.value && JSON.stringify(form.value) !== before
+function closeForm() {
+  if (dirty() && !confirm(LOSE)) return false
+  form.value = null
+  return true
+}
+useBackClose(() => !!form.value, closeForm)
+useUnsaved(dirty, LOSE)
+
+function pick(day) {
+  if (closeForm()) selected.value = day
+}
+
 function move(step) {
+  if (!closeForm()) return
   month.value = new Date(month.value.getFullYear(), month.value.getMonth() + step, 1)
   selected.value = dayKey(month.value)
-  form.value = null
 }
 
 function open(schedule) {
@@ -79,6 +97,7 @@ function open(schedule) {
   form.value = schedule
     ? { id: schedule.id, procedureId: schedule.procedureId, title: schedule.customTitle ?? '', date: schedule.scheduledAt.slice(0, 10), time: schedule.scheduledAt.slice(11, 16), memo: schedule.memo ?? '' }
     : { id: null, procedureId: null, title: '', date: selected.value, time: '14:00', memo: '' }
+  before = JSON.stringify(form.value)
 }
 
 // 이름을 비워두면 '시술 이름 + 상담'으로 보여줌. 이름은 저장하지 않으니 시술을 바꾸거나 시술 이름이 바뀌어도 따라감
@@ -95,7 +114,9 @@ async function save() {
   })
 }
 
-const remove = () => run(() => deleteSchedule(form.value.id).then(load))
+function remove() {
+  if (confirm('이 일정을 삭제할까요?')) run(() => deleteSchedule(form.value.id).then(load))
+}
 
 async function run(action) {
   error.value = ''
@@ -113,7 +134,7 @@ async function run(action) {
 
 <template>
   <main class="screen">
-    <header class="bar"><h1 class="page-title">시술 캘린더</h1></header>
+    <header class="bar"><div class="bar-left"><BackButton /><h1 class="page-title">시술 캘린더</h1></div></header>
 
     <div class="scroll">
       <div class="month">
@@ -125,7 +146,7 @@ async function run(action) {
         <span v-for="name in '일월화수목금토'" :key="name" class="sub">{{ name }}</span>
         <template v-for="(day, i) in days" :key="day ?? `빈칸${i}`">
           <span v-if="!day" />
-          <button v-else :class="[{ on: day === selected, today: day === dayKey(today) }, marks[day] && 'down-' + marks[day]]" :aria-pressed="day === selected" :aria-label="dateText(day) + (busyDays.has(day) ? ', 일정 있음' : '') + (marks[day] ? ', 회복 기간' : '')" @click="selected = day; form = null">
+          <button v-else :class="[{ on: day === selected, today: day === dayKey(today) }, marks[day] && 'down-' + marks[day]]" :aria-pressed="day === selected" :aria-label="dateText(day) + (busyDays.has(day) ? ', 일정 있음' : '') + (marks[day] ? ', 회복 기간' : '')" @click="pick(day)">
             {{ Number(day.slice(8)) }}<i v-if="busyDays.has(day)" />
           </button>
         </template>
@@ -161,7 +182,7 @@ async function run(action) {
         </div>
         <label>메모<textarea v-model="form.memo" maxlength="500" rows="3" placeholder="병원 이름, 물어볼 것" /></label>
         <div class="two">
-          <button type="button" class="btn line" @click="form = null">취소</button>
+          <button type="button" class="btn line" @click="closeForm">취소</button>
           <button class="btn primary" :disabled="saving">저장</button>
         </div>
         <button v-if="form.id" type="button" class="text danger" :disabled="saving" @click="remove">이 일정 삭제</button>

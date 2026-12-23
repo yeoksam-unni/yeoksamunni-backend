@@ -1,7 +1,10 @@
 <script setup>
 // 크레딧 잔액, 테스트 결제로 충전, 사용 내역
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { getCredit, getLedger, getOrder, getProducts } from '../api'
+import { allowLeave } from '../back'
+import BackButton from '../components/BackButton.vue'
 import CreditList from '../components/CreditList.vue'
 import TabBar from '../components/TabBar.vue'
 import { changed } from '../design'
@@ -13,6 +16,10 @@ const credit = ref(null)
 const products = ref([])
 const ledger = ref([])
 const more = ref(false)
+const loadingMore = ref(false)
+const ledgerTitle = ref(null)
+const route = useRoute()
+let shown = false // '전체 내역 보기'로 들어왔을 때 한 번만 내역으로 내림
 const paying = ref('')
 const error = ref('')
 const message = ref('')
@@ -25,6 +32,11 @@ async function load() {
     products.value = p
     ledger.value = l
     more.value = l.length === PAGE
+    if (route.query.show === 'ledger' && !shown) {
+      shown = true
+      await nextTick()
+      ledgerTitle.value?.scrollIntoView()
+    }
   } catch (e) {
     error.value = e.message
   }
@@ -46,12 +58,15 @@ onMounted(() => { load(); document.addEventListener('visibilitychange', onVisibl
 onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisible))
 
 async function loadMore() {
+  loadingMore.value = true
   try {
     const next = await getLedger(ledger.value.at(-1).id)
     ledger.value.push(...next)
     more.value = next.length === PAGE
   } catch (e) {
     error.value = e.message
+  } finally {
+    loadingMore.value = false
   }
 }
 
@@ -63,9 +78,11 @@ async function charge(product) {
   if (changed.value && !confirm('결제하고 돌아오면 편집하던 얼굴 사진이 사라져요. 계속할까요?')) return
   error.value = message.value = ''
   paying.value = product.code
+  allowLeave(true) // 위에서 물어봤으므로 토스로 넘어갈 때 다시 묻지 않음
   try {
     await pay(product.code)
   } catch (e) {
+    allowLeave(false)
     // 결제창을 닫은 것은 오류가 아님
     if (!['USER_CANCEL', 'PAY_PROCESS_CANCELED'].includes(e.code)) error.value = e.message
   } finally {
@@ -77,8 +94,7 @@ async function charge(product) {
 <template>
   <main class="screen">
     <header class="bar">
-      <h1 class="page-title">크레딧</h1>
-      <RouterLink class="text more" to="/my">마이</RouterLink>
+      <div class="bar-left"><BackButton fallback="/my" /><h1 class="page-title">크레딧</h1></div>
     </header>
 
     <div class="scroll home">
@@ -95,6 +111,7 @@ async function charge(product) {
           <dt>다른 문장 보기</dt><dd>{{ credit.costs.PURSUIT }}크레딧</dd>
         </dl>
 
+        <template v-if="!member?.guest">
         <div class="title-row"><h2>충전</h2><span class="level strong">테스트 결제</span></div>
         <p class="sub small">토스페이먼츠 테스트 결제창이 열려요. 실제로 돈이 빠져나가지 않아요.</p>
         <ul class="cards products">
@@ -106,9 +123,12 @@ async function charge(product) {
           </li>
         </ul>
 
-        <h2>사용 내역</h2>
+        </template>
+        <p v-else class="sub small">크레딧 충전은 가입하면 할 수 있어요. <RouterLink class="accent" to="/signup">회원가입</RouterLink></p>
+
+        <h2 ref="ledgerTitle">사용 내역</h2>
         <CreditList :entries="ledger" />
-        <button v-if="more" class="text accent" @click="loadMore">더 보기</button>
+        <button v-if="more" class="text accent" :disabled="loadingMore" @click="loadMore">더 보기</button>
       </template>
     </div>
     <TabBar />
