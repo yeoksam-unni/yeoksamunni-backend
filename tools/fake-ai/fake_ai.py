@@ -57,6 +57,17 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    # 본문을 끝까지 읽어서 버림. 남아 있으면 같은 연결로 온 다음 요청이 깨져서 Spring에 503이 섞임
+    # Spring은 길이를 적지 않고 나눠서(chunked) 보냄
+    def skip_body(self):
+        if self.headers.get("Transfer-Encoding", "").lower() != "chunked":
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            return
+        while size := int(self.rfile.readline().split(b";")[0], 16):
+            self.rfile.read(size + 2)  # 조각 뒤의 줄바꿈까지
+        while self.rfile.readline().strip():
+            pass
+
     def do_GET(self):
         if self.path == "/count":
             with lock:
@@ -66,8 +77,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(404, {"detail": "없는 경로"})
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length") or 0)
-        self.rfile.read(length)
+        self.skip_body()
         if self.path == "/count/reset":
             with lock:
                 counts.clear()
