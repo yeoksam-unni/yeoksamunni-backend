@@ -116,6 +116,14 @@ if grep -q '^MAIL_PASSWORD=.' "$BE/.env" 2>/dev/null; then
 else echo "메일 설정이 없어서 회원가입과 비밀번호 찾기는 안 돼요. 로그인과 둘러보기(게스트)는 돼요"
 fi
 
+# 크레딧 충전용 토스 테스트 키 (같은 .env에 직접 넣기: TOSS_CLIENT_KEY=test_ck_..., TOSS_SECRET_KEY=test_sk_...)
+if grep -q '^TOSS_SECRET_KEY=.' "$BE/.env" 2>/dev/null; then
+  TOSS_CLIENT_KEY="$(sed -n 's/^TOSS_CLIENT_KEY=//p' "$BE/.env" | tail -n 1 | tr -d '\r')"
+  TOSS_SECRET_KEY="$(sed -n 's/^TOSS_SECRET_KEY=//p' "$BE/.env" | tail -n 1 | tr -d '\r')"
+  export TOSS_CLIENT_KEY TOSS_SECRET_KEY
+else echo "토스 테스트 키가 없어서 크레딧 충전은 안 돼요. 다른 기능은 돼요"
+fi
+
 # 부위 나누기 기준 파일 (사진이라 git에 없음, 메신저로 받아 AI 폴더에 넣기). 없으면 얼굴 점으로 부위를 그림
 REF="IMG_3096"
 if [ -s "$REF.jpeg" ] && [ -s "$REF.png" ] && [ -s labelmap.txt ]; then

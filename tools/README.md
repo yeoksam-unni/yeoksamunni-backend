@@ -29,6 +29,9 @@ brew install k6
 5. 선택 항목 실패: 가짜 서버를 `FAIL=/mood/now:500 python3 tools/fake-ai/fake_ai.py`로 다시 켜고
    `k6 run -e N=1 tools/k6/report.js` → 리포트가 저장되고 "지금 분위기"가 비어 있는지 확인
 
+6. 크레딧: 리포트 생성에 크레딧을 연결한 뒤에는 기본 지급량(50)으로 리포트를 5개까지만 만들 수 있음
+   `KEYS=unique`로 잴 때는 2번에서 `CREDIT_SIGNUP=1000`도 붙여서 Spring을 켜기
+
 ## 수정 후에 나와야 하는 값
 | 측정 | 수정 전 (2026-12-23) | 수정 후 기대 |
 | --- | --- | --- |

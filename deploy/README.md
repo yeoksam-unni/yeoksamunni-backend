@@ -47,6 +47,7 @@ chmod 600 .env
 ```
 - `DOMAIN`: 도메인이 없으면 공인 IP의 점을 `-`로 바꿔서 `158-101-1-2.sslip.io`처럼 씁니다. 따로 등록할 필요 없이 그 IP로 연결되고, https 인증서도 받을 수 있습니다.
 - `MAIL_USERNAME`, `MAIL_PASSWORD`: 인증번호를 보낼 Gmail 주소와 앱 비밀번호. 비우면 회원가입과 비밀번호 찾기를 할 수 없습니다.
+- `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY`: 크레딧 충전용 토스 "API 개별 연동" **테스트** 키(`test_ck_`, `test_sk_`). 다른 키면 서버가 켜지지 않고, 둘 다 비우면 충전만 안 됩니다.
 - `.env`는 서버에만 둡니다. 채팅, 노션, git에 올리지 마세요.
 
 ## 4. 켜기

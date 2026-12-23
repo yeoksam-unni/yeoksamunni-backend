@@ -21,7 +21,8 @@
 | 8. 관상·닮은 연예인 | `/fortune` | `/face-shape`, `/lookalike` | - | 공동 |
 | 9. 시술 캘린더 | `/calendar` | - | - | 기림 |
 | 10. 수다방 | `/posts`, `/posts/new`, `/posts/:id`, `/posts/:id/edit` | - | - | 기림 |
-| 11. 실행·배포·부하테스트 | - | - | - | 기림 (`start.ps1`은 공동) |
+| 11. 크레딧·테스트 결제 | `/credits`, `/pay` | - | - | 기림 |
+| 12. 실행·배포·부하테스트 | - | - | - | 기림 (`start.ps1`은 공동) |
 
 ## 기능별
 
@@ -121,7 +122,14 @@
 - 외부 호출: 없음
 - 담당: 기림
 
-### 11. 실행·배포·부하테스트
+### 11. 크레딧·테스트 결제
+- 화면: `/credits`(CreditView: 잔액, 충전, 내역), `/pay`(PayResultView: 결제창에서 돌아온 곳, 로그인 없이 열림), `/my`에 잔액과 최근 내역
+- API: `GET /api/credits`, `GET /api/credits/ledger`, `GET /api/payments/products`, `POST /api/payments/orders`, `GET /api/payments/orders/{orderId}`, `POST /api/payments/confirm`
+- 테이블: `credit_ledger`(추가만 하는 원장, 잔액은 합계), `credit_use`(AI 호출 한 건의 차감 상태), `payment_order`, `chat_message.request_key`
+- 외부 호출: 토스페이먼츠 결제창(브라우저), 승인·조회 API(Spring). 테스트 키만 됨
+- 담당: 기림
+
+### 12. 실행·배포·부하테스트
 - 실행: `scripts/start.command`(맥), `scripts/start.bat`·`start.ps1`(윈도우). 상태 확인 `GET /api/health`
 - 배포: `deploy/` (MySQL + AI + Spring + Caddy)
 - 부하테스트: `tools/fake-ai`(가짜 AI 서버), `tools/k6`. 방법은 `tools/README.md`
@@ -137,7 +145,7 @@
 - **한도가 같은 분위기에만 걸림**: 분위기를 바꿔가며 요청하면 횟수를 세지 않고 AI를 부름
 
 ### AI 호출
-- 리포트 생성, 챗봇, 상담 질문에는 정식 회원의 호출 한도가 없음 (게스트는 있음)
+- 정식 회원은 챗봇만 크레딧으로 제한됨. 리포트 생성과 다른 문장 보기는 `ReportServiceImpl`에 연결하기 전이라 무료 (HANDOFF.md)
 - AI 서버 응답은 60초까지 기다림(연결은 3초). 재시도 없음
 
 ### 얼굴 디자인

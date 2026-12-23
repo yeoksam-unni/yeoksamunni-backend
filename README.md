@@ -14,6 +14,8 @@ src/main/java/com/yeoksamunni
 ├─ face/          Python AI 서버 호출 (AiEngineClient), 얼굴 분석·보정, 관상
 ├─ report/        상담 리포트 CRUD (추천·추구미·요약은 AI 결과를 저장)
 ├─ chat/          리포트 챗봇, 피부과에서 물어볼 질문
+├─ credit/        AI 크레딧 원장, 차감·환불
+├─ payment/       크레딧 충전 (토스 테스트 결제)
 ├─ schedule/      시술 캘린더
 ├─ post/          수다방 게시판과 댓글
 ├─ recommend/     예전 추천 규칙 (리포트는 이제 AI 레포의 recommend.py 결과를 씀)
@@ -59,8 +61,14 @@ docs/AUTH.md      로그인 구조, JWT 전환 방법
 | PATCH | /api/reports/{id} | 소제목·메모 수정 | O |
 | PUT | /api/reports/{id}/pursuit | 추구미 분위기·문장 바꾸기 | O |
 | DELETE | /api/reports/{id} | 리포트 삭제 | O |
-| GET, POST | /api/reports/{id}/chat | 챗봇 대화 보기, 질문하기 | O |
+| GET, POST | /api/reports/{id}/chat | 챗봇 대화 보기, 질문하기 (크레딧 차감) | O |
 | POST | /api/reports/{id}/questions | 피부과에서 물어볼 질문 정리 | O |
+| GET | /api/credits | 크레딧 잔액, 기능별 비용 | O |
+| GET | /api/credits/ledger | 크레딧 사용 내역 (?before=마지막 id) | O |
+| GET | /api/payments/products | 충전 상품 | O |
+| POST | /api/payments/orders | 충전 주문 {productCode}. 금액은 서버가 정함 (게스트 불가) | O |
+| GET | /api/payments/orders/{orderId} | 내 주문 상태 (READY, CONFIRMING, DONE, FAILED) | O |
+| POST | /api/payments/confirm | 결제 승인 {paymentKey, orderId, amount} | X |
 | GET, POST | /api/schedules | 일정 보기(?month=2026-12), 추가 | O |
 | PUT, DELETE | /api/schedules/{id} | 일정 수정, 삭제 | O |
 | GET, POST | /api/posts | 글 목록(?procedureId=, ?mine=true, ?page=), 쓰기 | O |
@@ -93,6 +101,13 @@ JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥
 - IntelliJ나 `./mvnw`로 직접 켤 때는 `.env`를 읽지 않으니 환경변수를 넣어주세요
 - 메일 없이 개발할 때: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` → 인증번호가 Spring 로그에 나옵니다. **배포와 시작 스크립트에서는 켜지 마세요** (인증을 건너뛰는 테스트용 API도 같이 켜짐)
 
+## 크레딧과 테스트 결제 (토스페이먼츠)
+- 비용·기본 지급량·상품은 `application.yml`의 `yeoksam.credit`, `yeoksam.payment`
+- **테스트 모드만** 씁니다. 실제 돈은 오가지 않습니다
+- 환경변수 `TOSS_CLIENT_KEY`(`test_ck_...`), `TOSS_SECRET_KEY`(`test_sk_...`). 토스 개발자센터 → API 키 → **API 개별 연동 키**. 결제위젯 키(`test_gck_`, `test_gsk_`)는 안 됩니다
+- 로컬은 이 폴더의 `.env`에 두 줄을 직접 넣으면 시작 스크립트가 읽습니다. IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
+- 다른 키를 넣으면 서버가 켜지지 않습니다. 둘 다 비우면 충전만 안 되고 나머지는 됩니다
+
 ## 아이폰 홈 화면 앱
 - 설치: 사파리로 배포 주소(https)를 열고 공유 → "홈 화면에 추가". 주소창 없이 앱처럼 열립니다
 - 이름·색·아이콘은 `frontend/public/manifest.webmanifest`와 `frontend/index.html`. 아이콘 원본은 `icon.svg`이고 PNG는 여기서 뽑은 것이라, 그림을 바꾸면 PNG 5개도 다시 만들어야 합니다 (`apple-touch-icon.png`는 모서리 없이 꽉 채움, `icon-maskable-*`는 그림을 84%로 줄임)
@@ -107,7 +122,7 @@ JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥
 ```bash
 ./mvnw test
 ```
-API 테스트는 켜져 있는 MySQL(ssafy/ssafy)에 `yeoksam_test` DB를 만들어 씁니다. 개발용 `yeoksam` DB는 건드리지 않습니다. 메일과 AI 서버는 가짜라서 실제로 부르지 않습니다.
+API 테스트는 켜져 있는 MySQL(ssafy/ssafy)에 `yeoksam_test` DB를 만들어 씁니다. 개발용 `yeoksam` DB는 건드리지 않습니다. 메일, AI 서버, 토스는 가짜라서 실제로 부르지 않습니다.
 
 ## 배포
 오라클 서버에 Docker로 올립니다. 순서는 [deploy/README.md](deploy/README.md)
