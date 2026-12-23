@@ -38,7 +38,7 @@ public class ReportServiceImpl implements ReportService {
     static final int PURSUIT_RETRY_LIMIT = 3;       // AI 호출 비용이 들어서 제한
     private static final int REQUEST_KEY_MAX = 64;   // report_request.request_key 길이
     private static final String NOTICE =
-            "의학적 진단이 아닌 참고 정보예요. 비용과 효과는 병원과 개인에 따라 달라요. 시술 여부는 의료진과 상담해 주세요.";
+            "의학적 진단이 아닌 참고 정보예요. 비용과 효과는 병원과 개인에 따라 다를 수 있어요. 시술 여부는 의료진과 상담해 주세요.";
 
     private final ReportDao reportDao;
     private final CatalogDao catalogDao;
