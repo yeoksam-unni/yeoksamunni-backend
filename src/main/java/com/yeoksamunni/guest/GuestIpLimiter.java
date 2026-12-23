@@ -47,7 +47,7 @@ public class GuestIpLimiter {
     }
 
     // IPv6는 한 사람이 /64 대역 전체를 쓰므로 앞 64비트로 묶음. ip는 접속 주소라 이름 조회는 일어나지 않음
-    static String network(String ip) {
+    public static String network(String ip) {
         try {
             InetAddress address = InetAddress.getByName(ip);
             return address instanceof Inet6Address

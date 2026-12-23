@@ -43,7 +43,7 @@ public class MemberController {
     @PostMapping("/login")
     public ResponseEntity<MemberResponse> login(@Valid @RequestBody LoginRequest request,
                                                 HttpServletRequest httpRequest) {
-        MemberResponse member = memberService.login(request);
+        MemberResponse member = memberService.login(request, httpRequest.getRemoteAddr());
         gmsKeyStore.remove(httpRequest.getSession(false));
         LoginSession.login(httpRequest, member);
         return ResponseEntity.ok(member);
@@ -96,8 +96,8 @@ public class MemberController {
     @PostMapping("/me/withdraw")
     public ResponseEntity<Void> withdraw(
             @SessionAttribute(name = LoginInterceptor.LOGIN_MEMBER) MemberResponse loginMember,
-            @Valid @RequestBody WithdrawRequest request, HttpSession session) {
-        memberService.withdraw(loginMember.getId(), request.password());
+            @Valid @RequestBody WithdrawRequest request, HttpServletRequest httpRequest, HttpSession session) {
+        memberService.withdraw(loginMember.getId(), request.password(), httpRequest.getRemoteAddr());
         gmsKeyStore.removeMember(loginMember.getId());
         session.invalidate();
         return ResponseEntity.noContent().build();

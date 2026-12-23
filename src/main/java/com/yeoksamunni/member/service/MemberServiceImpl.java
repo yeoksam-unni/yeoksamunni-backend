@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +27,10 @@ public class MemberServiceImpl implements MemberService {
     private final MemberDao memberDao;
     private final PasswordEncoder passwordEncoder;
     private final CreditService creditService;
+    private final PasswordLimiter passwordLimiter;
+
+    // 없는 이메일일 때 대신 비교할 값 (아무 비밀번호와도 맞지 않음). 비교를 건너뛰면 답이 빨라서 가입 여부가 드러남
+    static final String NO_MEMBER = "$2y$10$jW9s1Qs4QwQ0RLuJKviveOG7DMFHh0iLNon6OqKSi0fGCvVWB2vYe";
 
     @Override
     @Transactional
@@ -54,14 +59,18 @@ public class MemberServiceImpl implements MemberService {
     }
 
     @Override
-    public MemberResponse login(LoginRequest request) {
+    public MemberResponse login(LoginRequest request, String ip) {
         Member member = memberDao.selectByEmail(request.getEmail());
 
         // 이메일이 없는 경우와 비밀번호가 틀린 경우를 같은 메시지로 처리
         // 같이 이야기해보기
-        if (member == null || !passwordEncoder.matches(request.getPassword(), member.getPassword())) {
+        String account = member == null ? "none:" + request.getEmail().toLowerCase(Locale.ROOT) : account(member.getId());
+        passwordLimiter.take(account, ip);
+        boolean matches = passwordEncoder.matches(request.getPassword(), member == null ? NO_MEMBER : member.getPassword());
+        if (member == null || !matches) {
             throw new LoginFailException();
         }
+        passwordLimiter.succeed(account, ip);
         return MemberResponse.from(member);
     }
 
@@ -86,17 +95,24 @@ public class MemberServiceImpl implements MemberService {
 
     @Override
     @Transactional
-    public void withdraw(Long memberId, String password) {
+    public void withdraw(Long memberId, String password, String ip) {
         Member member = memberDao.selectById(memberId);
         if (member == null || member.isGuest()) {
             throw memberOnly("둘러보기 기록은 로그아웃하면 사라져요");
         }
+        passwordLimiter.take(account(memberId), ip); // 로그인과 같이 셈
         if (!passwordEncoder.matches(password, member.getPassword())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD", "비밀번호가 맞지 않아요");
         }
+        passwordLimiter.succeed(account(memberId), ip);
         memberDao.delete(memberId);
         memberDao.deleteEmailCodes(member.getEmail());
         memberDao.deleteSessions(String.valueOf(memberId));
+    }
+
+    // 이메일은 대소문자를 바꿔 적어도 같은 회원이라 회원 번호로 셈
+    private static String account(Long memberId) {
+        return "member:" + memberId;
     }
 
     private static String digits(String phone) {
@@ -112,5 +128,9 @@ public class MemberServiceImpl implements MemberService {
     public void resetPassword(String verifiedEmail, String newPassword) {
         memberDao.updatePassword(verifiedEmail, passwordEncoder.encode(newPassword),
                 LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS));
+        Member member = memberDao.selectByEmail(verifiedEmail);
+        if (member != null) {
+            passwordLimiter.clear(account(member.getId()));
+        }
     }
 }

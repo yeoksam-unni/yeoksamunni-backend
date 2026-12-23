@@ -9,6 +9,7 @@ import com.yeoksamunni.member.dto.Member;
 import com.yeoksamunni.member.dto.MemberResponse;
 import com.yeoksamunni.member.dto.SignupRequest;
 import com.yeoksamunni.member.service.MemberServiceImpl;
+import com.yeoksamunni.member.service.PasswordLimiter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -17,6 +18,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.*;
 
 class MemberServiceImplTest {
@@ -28,7 +31,7 @@ class MemberServiceImplTest {
     @BeforeEach
     void setUp() {
         memberDao = mock(MemberDao.class);
-        memberService = new MemberServiceImpl(memberDao, passwordEncoder, mock(CreditService.class));
+        memberService = new MemberServiceImpl(memberDao, passwordEncoder, mock(CreditService.class), new PasswordLimiter());
     }
 
     private SignupRequest signupRequest() {
@@ -74,7 +77,7 @@ class MemberServiceImplTest {
         LoginRequest req = new LoginRequest();
         req.setEmail("rim@ssafy.com");
         req.setPassword("password1234");
-        MemberResponse res = memberService.login(req);
+        MemberResponse res = memberService.login(req, "127.0.0.1");
 
         assertThat(res.getId()).isEqualTo(1L);
         assertThat(res.getNickname()).isEqualTo("기림");
@@ -91,7 +94,7 @@ class MemberServiceImplTest {
         req.setEmail("rim@ssafy.com");
         req.setPassword("wrong-password");
 
-        assertThatThrownBy(() -> memberService.login(req))
+        assertThatThrownBy(() -> memberService.login(req, "127.0.0.1"))
                 .isInstanceOf(LoginFailException.class);
     }
 
@@ -103,7 +106,22 @@ class MemberServiceImplTest {
         req.setEmail("none@ssafy.com");
         req.setPassword("password1234");
 
-        assertThatThrownBy(() -> memberService.login(req))
+        assertThatThrownBy(() -> memberService.login(req, "127.0.0.1"))
                 .isInstanceOf(LoginFailException.class);
+    }
+
+    // 비교를 건너뛰면 답이 빨라서 가입 여부가 드러남
+    @Test
+    void 없는_이메일이어도_비밀번호를_비교한다() {
+        PasswordEncoder spy = spy(passwordEncoder);
+        MemberServiceImpl service = new MemberServiceImpl(memberDao, spy, mock(CreditService.class), new PasswordLimiter());
+        LoginRequest req = new LoginRequest();
+        req.setEmail("none@ssafy.com");
+        req.setPassword("password1234");
+
+        assertThatThrownBy(() -> service.login(req, "127.0.0.1")).isInstanceOf(LoginFailException.class);
+        // 실제 회원과 같은 방식(BCrypt, 같은 세기)이라 걸리는 시간도 같음
+        verify(spy).matches(eq("password1234"), startsWith("$2y$10$"));
+        assertThat(passwordEncoder.encode("a")).startsWith("$2a$10$");
     }
 }
