@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, ref, shallowRef } from 'vue'
-import FaceCanvas from '../components/FaceCanvas.vue'
+import BackButton from '../components/BackButton.vue'
+import FacePhoto from '../components/FacePhoto.vue'
 import LoadingFace from '../components/LoadingFace.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import StepNav from '../components/StepNav.vue'
@@ -10,6 +11,8 @@ import {
 } from '../design'
 import { areaPath } from '../face/areas'
 import { detectFace } from '../face/detect'
+import { VIEW } from '../face/draw'
+import { useZoom } from '../face/zoom'
 
 const status = ref('')       // '' | 'busy' (나누는 중) | 'match' (추구미에 맞추는 중)
 const error = ref('')
@@ -20,6 +23,9 @@ const side = ref(false)      // 원본과 나란히 보기
 const message = ref('')      // 안내 문구
 const chugumi = shallowRef(null) // 추구미 사진 (부위를 나눈 뒤에 맞춤)
 const chugumiInput = ref(null)
+const zoom = useZoom()
+const { zoomed } = zoom
+const viewBox = [VIEW.x, VIEW.y, VIEW.w, VIEW.h].map((v) => v * 1000).join(' ')
 
 const region = computed(() => regions.value.find((r) => r.code === regionCode.value))
 const filter = computed(() => region.value?.filters.find((f) => f.code === filterCode.value))
@@ -47,6 +53,8 @@ onMounted(async () => {
 })
 
 function onPhoto(img) {
+  if (changed.value && !confirm('사진을 바꾸면 지금까지 편집한 내용이 사라져요. 바꿀까요?')) return
+  zoom.reset()
   setImage(img)
   regionCode.value = ''
   original.value = false
@@ -91,6 +99,7 @@ async function split() {
     const result = await detectFace(target)
     if (target !== image.value) return // 나누는 사이에 사진을 바꿨으면 버림
     await setFace(result)
+    zoom.reset() // 얼굴에 맞춰 다시 잘리므로 확대도 처음부터
     if (chugumi.value) await match()
   } catch (e) {
     error.value = e.message
@@ -126,9 +135,9 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
 </script>
 
 <template>
-  <main class="screen dark">
+  <main class="screen">
     <header class="bar">
-      <RouterLink class="logo" to="/">역삼언니</RouterLink>
+      <div class="bar-left"><BackButton /><RouterLink class="logo" to="/">역삼언니</RouterLink></div>
       <div class="history">
         <button class="icon" aria-label="실행 취소" :disabled="!past.length" @click="undo">
           <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11" /></svg>
@@ -149,19 +158,19 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
     <div class="stage" @click="chooseRegion('')">
       <!-- 원본과 나란히 보기 -->
       <div v-if="side" class="sides">
-        <div><FaceCanvas :image="image" :crop="face?.crop" label="원본 얼굴" /><span class="badge">원본</span></div>
-        <div><FaceCanvas :image="edited ?? image" :crop="face?.crop" label="편집한 얼굴" /><span class="badge">편집본</span></div>
+        <div><FacePhoto class="zoomable" :image="image" :crop="face?.crop" :zoom="zoom" label="원본 얼굴" v-on="zoom.on" @click.capture="zoom.onClickCapture" /><span class="badge">원본</span></div>
+        <div><FacePhoto class="zoomable" :image="edited ?? image" :crop="face?.crop" :zoom="zoom" label="편집한 얼굴" v-on="zoom.on" @click.capture="zoom.onClickCapture" /><span class="badge">편집본</span></div>
       </div>
-      <div v-else class="face">
-        <FaceCanvas :image="original ? image : edited ?? image" :crop="face?.crop" :label="original ? '원본 얼굴' : '편집 중인 얼굴'" />
-        <svg v-if="face && !original" viewBox="0 0 1000 1000" aria-hidden="true">
+      <FacePhoto v-else class="zoomable" :image="original ? image : edited ?? image" :crop="face?.crop" :zoom="zoom" :label="original ? '원본 얼굴' : '편집 중인 얼굴'" v-on="zoom.on" @click.capture="zoom.onClickCapture">
+        <svg v-if="face && !original" :viewBox="viewBox" aria-hidden="true">
           <g v-for="shape in shapes" :key="shape.code" :class="['area', { on: shape.code === regionCode }]" :data-region="shape.code" @click.stop="chooseRegion(shape.code)">
             <path v-for="path in shape.paths" :key="path" :d="path" />
           </g>
         </svg>
-      </div>
+      </FacePhoto>
       <span v-if="!side" class="badge">{{ changed && !original ? '편집본' : '원본' }}</span>
       <PhotoPicker v-if="!side" @photo="onPhoto" @error="error = $event" />
+      <button v-if="zoomed" type="button" class="zoom-reset" @click.stop="zoom.reset">원래 크기로</button>
       <div class="stage-foot">
         <LoadingFace v-if="waiting" :label="waiting" />
         <p v-if="error || renderError" class="alert" role="alert">{{ error || renderError }}</p>
@@ -183,7 +192,7 @@ const isRegionChanged = (r) => r.filters.some((f) => strengths.value[f.code])
       <button class="text chugumi" :disabled="!!status" @click="chugumiInput.click()">
         <img v-if="chugumi" :src="chugumi.src" alt="" />{{ chugumi ? '추구미 사진 바꾸기' : '+ 추구미 사진 올리기 (선택)' }}
       </button>
-      <button class="btn pink" :disabled="!image || status === 'busy'" @click="split">눌러서 부위 나누기</button>
+      <button class="btn primary" :disabled="!image || status === 'busy'" @click="split">눌러서 부위 나누기</button>
       <p class="hint">사진은 AI 분석에만 쓰고 저장하지 않아요</p>
     </section>
 

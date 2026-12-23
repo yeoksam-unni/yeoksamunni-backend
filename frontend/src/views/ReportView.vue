@@ -2,10 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { deleteReport, getReport, updatePursuit, updateReport } from '../api'
+import BackButton from '../components/BackButton.vue'
 import EmailReport from '../components/EmailReport.vue'
-import FaceCanvas from '../components/FaceCanvas.vue'
+import FacePhoto from '../components/FacePhoto.vue'
 import ReportDetails from '../components/ReportDetails.vue'
 import StepNav from '../components/StepNav.vue'
+import { returnTo } from '../back'
+import { costText, loadCredit } from '../credit'
 import { edited, face, image, loadRegions, reportId } from '../design'
 import { dateTimeText } from '../format'
 import { downloadReport } from '../report'
@@ -27,6 +30,7 @@ const hasPhotos = computed(() => reportId.value === Number(props.id) && edited.v
 const moodChanged = computed(() => [...moods.value].sort().join() !== [...report.value.pursuit.types].sort().join())
 
 onMounted(async () => {
+  loadCredit()
   try {
     const [data] = await Promise.all([getReport(props.id), loadRegions()])
     show(data)
@@ -67,7 +71,10 @@ function toggleMood(mood) {
 
 const saveTitle = () => run('title', async () => show(await updateReport(props.id, { title: draft.value })))
 const saveLine = () => run('pursuit', async () => show(await updatePursuit(props.id, { types: moods.value, line: draft.value })))
-const rewrite = () => run('pursuit', async () => show(await updatePursuit(props.id, { types: moods.value })))
+const rewrite = () => run('pursuit', async () => {
+  if (!confirm(`새 문장을 써 드릴까요? ${costText('PURSUIT')}`.trim())) return
+  try { show(await updatePursuit(props.id, { types: moods.value })) } finally { loadCredit() }
+})
 const download = () => run('pdf', async () => {
   const result = await downloadReport(report.value)
   report.value.questions = result.questions
@@ -77,14 +84,14 @@ const remove = () => run('delete', async () => {
   if (!confirm('이 리포트를 삭제할까요? 되돌릴 수 없어요.')) return
   await deleteReport(props.id)
   if (reportId.value === Number(props.id)) reportId.value = null
-  router.replace('/my')
+  returnTo(router, '/my', 'replace')
 })
 </script>
 
 <template>
   <main class="screen">
     <header class="bar">
-      <RouterLink class="logo" to="/">역삼언니</RouterLink>
+      <div class="bar-left"><BackButton /><RouterLink class="logo" to="/">역삼언니</RouterLink></div>
       <button v-if="report" class="text" :disabled="!!busy" @click="remove">삭제</button>
     </header>
     <StepNav :step="2" :id="id" />
@@ -106,9 +113,10 @@ const remove = () => run('delete', async () => {
 
         <h2>내 얼굴</h2>
         <div v-if="hasPhotos" class="pair">
-          <figure><div class="crop"><FaceCanvas :image="image" :crop="face.crop" label="원본 얼굴" /></div><figcaption>수정 전</figcaption></figure>
-          <figure><div class="crop"><FaceCanvas :image="edited" :crop="face.crop" label="편집한 얼굴" /></div><figcaption>수정 후</figcaption></figure>
+          <figure><FacePhoto :image="image" :crop="face.crop" label="원본 얼굴" /><figcaption>수정 전</figcaption></figure>
+          <figure><FacePhoto :image="edited" :crop="face.crop" label="편집한 얼굴" /><figcaption>수정 후</figcaption></figure>
         </div>
+        <p v-else class="sub small">얼굴 사진은 저장하지 않아요. 그래서 새로고침하거나 나중에 다시 열면 이 화면과 PDF에 사진이 나오지 않아요.</p>
         <dl class="facts">
           <template v-if="report.faceShape"><dt>얼굴형</dt><dd>{{ report.faceShape }}</dd></template>
           <template v-if="report.nowMood"><dt>지금 분위기</dt><dd>{{ report.nowMood }}</dd></template>
@@ -125,6 +133,7 @@ const remove = () => run('delete', async () => {
           <div class="moods" role="group" aria-label="추구하는 분위기 (최대 2개)">
             <button v-for="mood in MOODS" :key="mood" :class="{ on: moods.includes(mood) }" :aria-pressed="moods.includes(mood)" @click="toggleMood(mood)">{{ mood }}</button>
           </div>
+          <p v-if="costText('PURSUIT')" class="sub small">문장을 새로 쓰면 {{ costText('PURSUIT') }}</p>
           <div class="actions">
             <button v-if="moodChanged" class="text" :disabled="!!busy" @click="rewrite">{{ busy === 'pursuit' ? '쓰는 중' : '이 분위기로 다시 쓰기' }}</button>
             <button v-else class="text" :disabled="!!busy || !report.pursuit.retryLeft" @click="rewrite">{{ busy === 'pursuit' ? '쓰는 중' : `다른 문장 보기 (${report.pursuit.retryLeft}번 남음)` }}</button>
@@ -133,6 +142,7 @@ const remove = () => run('delete', async () => {
         </template>
 
         <ReportDetails :report="report" />
+        <p class="small"><RouterLink class="accent" to="/calendar">시술 캘린더에 상담 날짜 적어두기</RouterLink></p>
       </template>
     </div>
 

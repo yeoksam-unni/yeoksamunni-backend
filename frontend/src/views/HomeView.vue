@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { getPosts, getSchedules } from '../api'
+import ThemeButton from '../components/ThemeButton.vue'
 import TabBar from '../components/TabBar.vue'
 import { changed } from '../design'
 import { dateTimeText } from '../format'
@@ -23,7 +24,7 @@ onMounted(async () => {
 
 <template>
   <main class="screen">
-    <header class="bar"><span class="logo">역삼언니</span></header>
+    <header class="bar"><span class="logo">역삼언니</span><ThemeButton /></header>
 
     <div class="scroll home">
       <h1>{{ member?.nickname }}님, 안녕하세요?</h1>

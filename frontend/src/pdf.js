@@ -63,9 +63,9 @@ export async function reportPdf(report, photos) {
 
   if (photos) {
     const s = (W - M * 2 - 24) / 2
-    // 얼굴 주변만 (가로 70%, 세로 84%) 잘라서 넣음
-    photos.forEach((c, i) => ctx.drawImage(c, c.width * 0.15, c.width * 0.06, c.width * 0.7, c.width * 0.84, M + i * (s + 24), y, s, s * 1.2))
-    y += s * 1.2 + 12
+    const h = s * 4 / 3 // 사진은 3:4
+    photos.forEach((c, i) => ctx.drawImage(c, M + i * (s + 24), y, s, h))
+    y += h + 12
     ctx.font = `500 24px ${FONT}`
     ctx.fillStyle = SUB
     ctx.fillText('원본', M, y)

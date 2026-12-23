@@ -1,7 +1,8 @@
 <script setup>
 import { onMounted, ref, shallowRef } from 'vue'
 import { readFortune } from '../api'
-import FaceCanvas from '../components/FaceCanvas.vue'
+import BackButton from '../components/BackButton.vue'
+import FacePhoto from '../components/FacePhoto.vue'
 import LoadingFace from '../components/LoadingFace.vue'
 import PhotoPicker from '../components/PhotoPicker.vue'
 import TabBar from '../components/TabBar.vue'
@@ -46,11 +47,11 @@ async function read() {
 
 <template>
   <main class="screen">
-    <header class="bar"><h1 class="page-title">관상 AI</h1></header>
+    <header class="bar"><div class="bar-left"><BackButton /><h1 class="page-title">관상 AI</h1></div></header>
 
     <div class="scroll fortune">
-      <div class="crop">
-        <FaceCanvas v-if="photo" :key="face ? 'face' : 'photo'" :class="{ whole: !face }" :image="photo" :crop="face?.crop" label="관상을 볼 얼굴" />
+      <div class="fortune-photo">
+        <FacePhoto v-if="photo" :image="photo" :crop="face?.crop" label="관상을 볼 얼굴" />
         <p v-else class="sub">정면 사진을 올리거나 찍어주세요</p>
         <PhotoPicker @photo="onPhoto" @error="error = $event" />
       </div>

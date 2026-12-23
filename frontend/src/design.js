@@ -1,6 +1,7 @@
 // 얼굴 디자인 상태. 디자인 화면과 추천 화면이 같이 씀 (새로고침하면 사라짐)
 import { computed, ref, shallowRef, watch } from 'vue'
 import { getRegions, renderFace, startFromChugumi } from './api'
+import { keepOnReload } from './back'
 import { regionMask } from './face/draw'
 import { toBase64 } from './face/photo'
 
@@ -17,6 +18,7 @@ export const areas = ref({})            // 브러시 필터로 칠한 면적 (�
 export const reportId = ref(null)       // 지금 디자인으로 만든 리포트. 디자인을 바꾸면 null
 
 export const changed = computed(() => Object.keys(strengths.value).length > 0)
+keepOnReload(() => changed.value) // 새로고침하면 사라지므로 브라우저가 한 번 물어봄
 
 // 백엔드로 보내는 모양: [{ filterCode, strength }]
 export const editList = computed(() =>

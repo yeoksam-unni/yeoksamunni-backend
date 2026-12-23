@@ -1,9 +1,11 @@
-import { createRouter, createWebHashHistory } from 'vue-router'
+import { createRouter } from 'vue-router'
 import { session } from './api'
+import { allowLeave, appHistory, leaveAuth, setupBack } from './back'
 import { shortMessage } from './credit'
 import { setImage } from './design'
 import { seenGuide } from './guide'
 import { checkLogin, joinMessage, member } from './member'
+import { hideToast, toast } from './toast'
 import CalendarView from './views/CalendarView.vue'
 import ChatView from './views/ChatView.vue'
 import CreditView from './views/CreditView.vue'
@@ -25,8 +27,7 @@ import SharedReportView from './views/SharedReportView.vue'
 import SignupView from './views/SignupView.vue'
 
 const router = createRouter({
-  // 주소가 /#/login 형태. Spring static에 넣어도 추가 설정 없이 새로고침이 됨
-  history: createWebHashHistory(),
+  history: appHistory,
   routes: [
     { path: '/opening', component: OpeningView, meta: { guest: true } },
     { path: '/login', component: LoginView, meta: { guest: true } },
@@ -48,7 +49,7 @@ const router = createRouter({
     { path: '/reports/:id(\\d+)/chat', component: ChatView, props: true },
     { path: '/r/:token', component: SharedReportView, props: true, meta: { open: true } }, // 메일로 받은 24시간 링크 (로그인 없이)
 
-    // 수다방
+    // 수다방, 발표 질문함
     { path: '/posts', component: PostsView },
     { path: '/posts/new', component: PostEditView, meta: { memberOnly: true } },
     { path: '/posts/:id(\\d+)', component: PostView, props: true },
@@ -58,11 +59,16 @@ const router = createRouter({
   ],
 })
 
+setupBack(router)
+
 // guest 화면(오프닝, 로그인, 회원가입)이 아니면 로그인이 필요함
 router.beforeEach(async (to, from) => {
   await checkLogin()
   if (to.meta.open) return
-  if (!to.meta.guest && !member.value) return '/opening'
+  if (!to.meta.guest && !member.value) {
+    if (!from.matched.length && to.path !== '/') wanted = { path: to.fullPath } // 로그인하면 열려던 화면으로
+    return { path: '/opening', replace: true }
+  }
   // 둘러보기 중에는 가입·로그인 화면에 갈 수 있음
   if (to.meta.guest && member.value && (!member.value.guest || to.path === '/opening')) return '/'
   if (to.meta.memberOnly && member.value.guest) {
@@ -71,13 +77,39 @@ router.beforeEach(async (to, from) => {
   }
 })
 
+// 로그인이 풀려서 멈춘 화면 { path, id }. 같은 사람이 다시 로그인하면 여기로 돌아감
+let wanted = null
+
 // path: 탈퇴한 뒤에는 '/opening'
-export function goLogin(path = '/login') {
-  member.value = null
+export async function goLogin(path = '/login') {
+  member.value = wanted = null
   setImage(null) // 다음 사람에게 내 사진이 보이지 않게
-  router.push(path)
+  await leave(path)
 }
-session.onExpired = () => goLogin()
+async function leave(path) {
+  allowLeave(true) // 이미 로그아웃된 뒤라 저장하지 않은 내용을 다시 묻지 않음
+  try { await router.replace(path) } finally { allowLeave(false) }
+}
+
+session.onExpired = () => {
+  if (!member.value) return // 여러 요청이 한꺼번에 끝난 경우 한 번만
+  const { id, guest } = member.value
+  wanted = { path: router.currentRoute.value.fullPath, id }
+  member.value = null
+  toast(guest ? '둘러보기 24시간이 지나 기록이 지워졌어요. 다시 시작하거나 가입해 주세요.'
+    : '로그인 시간이 끝났어요. 다시 로그인하면 보던 화면으로 돌아가요.', 'error')
+  leave('/login')
+}
+
+// 로그인·가입·둘러보기를 마쳤을 때. 뒤로가기를 눌러도 로그인 화면이 다시 나오지 않음
+export async function enter(me, kind) {
+  const same = wanted && (wanted.id === me.id || (!wanted.id && kind === 'login'))
+  if (wanted?.id && !same) setImage(null) // 다른 사람이 들어왔으면 앞사람의 사진을 지움
+  const next = same ? wanted.path : null
+  wanted = null
+  hideToast()
+  await leaveAuth(router, next, () => { member.value = me })
+}
 session.onJoinNeeded = (message) => { joinMessage.value = message }
 // 게스트는 충전할 수 없어서 가입을 안내
 session.onCreditShort = (message) => {

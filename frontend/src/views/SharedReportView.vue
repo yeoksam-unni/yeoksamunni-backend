@@ -2,6 +2,7 @@
 // 메일로 받은 링크(/#/r/토큰). 로그인 없이 그 리포트만 보여줌
 import { ref, watch } from 'vue'
 import { openSharedReport } from '../api'
+import BackButton from '../components/BackButton.vue'
 import ReportDetails from '../components/ReportDetails.vue'
 import { loadRegions } from '../design'
 import { dateTimeText } from '../format'
@@ -25,7 +26,7 @@ watch(() => props.token, async (token) => {
 
 <template>
   <main class="screen">
-    <header class="bar"><RouterLink class="logo" to="/">역삼언니</RouterLink></header>
+    <header class="bar"><div class="bar-left"><BackButton /><RouterLink class="logo" to="/">역삼언니</RouterLink></div></header>
     <div v-if="error" class="scroll nothing" role="alert">
       <h1>리포트를 열 수 없어요</h1>
       <p>{{ error }}</p>

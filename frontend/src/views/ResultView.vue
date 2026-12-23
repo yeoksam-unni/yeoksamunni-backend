@@ -1,12 +1,15 @@
 <script setup>
 // 리포트 만들기: 바꾼 곳을 확인하고 소제목을 정하면 AI가 리포트를 씀
-import { onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { createReport } from '../api'
-import FaceCanvas from '../components/FaceCanvas.vue'
+import BackButton from '../components/BackButton.vue'
+import FacePhoto from '../components/FacePhoto.vue'
 import LoadingFace from '../components/LoadingFace.vue'
 import StepNav from '../components/StepNav.vue'
+import { costText, loadCredit } from '../credit'
 import { newKey } from '../requestKey'
+import { toast } from '../toast'
 import { areas, changed, edited, editList, face, filterName, image, loadRegions, reportId } from '../design'
 
 const router = useRouter()
@@ -16,7 +19,11 @@ const moodConsent = ref(false)
 const saving = ref(false)
 const error = ref('')
 
+let left = false // 만드는 동안 다른 화면으로 나갔는지
+onBeforeUnmount(() => { left = true })
+
 onMounted(async () => {
+  loadCredit()
   await loadRegions().catch(() => {}) // 필터 이름을 보여주려고
   const strongest = [...editList.value].sort((a, b) => b.strength - a.strength)[0]
   if (strongest) title.value = `${filterName(strongest.filterCode)} 중심 디자인`
@@ -48,10 +55,12 @@ async function create() {
       moodConsent: moodConsent.value,
     }
     const report = await createReport(body, keyFor(body))
-    reportId.value = report.id
-    router.replace(`/reports/${report.id}`)
+    if (JSON.stringify(editList.value) === JSON.stringify(body.edits)) reportId.value = report.id
+    if (left) toast('리포트를 다 만들었어요. 마이에서 볼 수 있어요.')
+    else router.replace(`/reports/${report.id}`)
   } catch (e) {
     error.value = e.message
+    if (left && e.code !== 'UNAUTHORIZED') toast(`리포트를 만들지 못했어요. ${e.message}`, 'error')
   } finally {
     saving.value = false
   }
@@ -60,7 +69,7 @@ async function create() {
 
 <template>
   <main class="screen">
-    <header class="bar"><RouterLink class="logo" to="/">역삼언니</RouterLink></header>
+    <header class="bar"><div class="bar-left"><BackButton fallback="/design" /><RouterLink class="logo" to="/">역삼언니</RouterLink></div></header>
     <StepNav :step="2" />
 
     <div v-if="!changed" class="scroll nothing">
@@ -72,9 +81,13 @@ async function create() {
     <form v-else class="column" @submit.prevent="create">
       <div class="scroll result form">
         <h1>이 디자인으로 리포트를 만들까요?</h1>
+        <section v-if="reportId" class="summary">
+          <p>이 디자인으로 만든 리포트가 이미 있어요.</p>
+          <RouterLink class="btn line" :to="`/reports/${reportId}`">만든 리포트 보기</RouterLink>
+        </section>
         <div class="pair">
-          <figure><div class="crop"><FaceCanvas :image="image" :crop="face?.crop" label="원본 얼굴" /></div><figcaption>원본</figcaption></figure>
-          <figure><div class="crop"><FaceCanvas :image="edited ?? image" :crop="face?.crop" label="편집한 얼굴" /></div><figcaption>편집본</figcaption></figure>
+          <figure><FacePhoto :image="image" :crop="face?.crop" label="원본 얼굴" /><figcaption>원본</figcaption></figure>
+          <figure><FacePhoto :image="edited ?? image" :crop="face?.crop" label="편집한 얼굴" /><figcaption>편집본</figcaption></figure>
         </div>
 
         <h2>바꾼 곳</h2>
@@ -103,7 +116,8 @@ async function create() {
       <div class="dock">
         <p v-if="error" class="error" role="alert">{{ error }}</p>
         <LoadingFace v-if="saving" label="AI가 리포트를 쓰고 있어요" />
-        <button class="btn primary" :disabled="saving">리포트 만들기</button>
+        <p v-if="costText('REPORT')" class="sub small">{{ costText('REPORT') }}</p>
+        <button class="btn primary" :disabled="saving">{{ reportId ? '새 리포트 만들기' : '리포트 만들기' }}</button>
       </div>
     </form>
   </main>

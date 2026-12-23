@@ -18,7 +18,8 @@ export async function downloadReport(report) {
   const photos = report.id === reportId.value && edited.value
     ? [image.value, edited.value].map((img) => {
         const canvas = document.createElement('canvas')
-        canvas.width = canvas.height = 720
+        canvas.width = 720
+        canvas.height = 960
         drawPhoto(canvas, img, face.value.crop)
         return canvas
       })

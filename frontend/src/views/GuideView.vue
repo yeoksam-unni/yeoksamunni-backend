@@ -1,6 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import BackButton from '../components/BackButton.vue'
+import { returnTo, useBackClose } from '../back'
 import { finishGuide } from '../guide'
 
 const router = useRouter()
@@ -13,16 +15,18 @@ const steps = [
 const now = ref(0)
 const last = computed(() => now.value === steps.length - 1)
 
+useBackClose(() => now.value > 0, () => now.value--) // 뒤로가기는 앞 설명으로
+
 function start() {
   finishGuide()
-  router.replace('/design')
+  returnTo(router, '/design', 'replace')
 }
 </script>
 
 <template>
   <main class="screen">
     <header class="bar">
-      <span class="logo">역삼언니</span>
+      <div class="bar-left"><BackButton /><span class="logo">역삼언니</span></div>
       <button class="text" @click="start">건너뛰기</button>
     </header>
     <div class="scroll guide">

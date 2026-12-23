@@ -1,11 +1,15 @@
 <script setup>
 // 토스 결제창에서 돌아온 화면. 카드사 앱을 거치면 로그인이 없는 사파리에서 열릴 수도 있음
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { confirmPayment } from '../api'
+import BackButton from '../components/BackButton.vue'
 import LoadingFace from '../components/LoadingFace.vue'
+import { returnTo } from '../back'
 import { member } from '../member'
 import { forgetOrder, paymentReturn } from '../payment'
 
+const router = useRouter()
 const RETRY = 10         // 확인 중이면 3초마다 최대 10번 다시 물어봄
 const result = ref(null) // { status, credits, message }
 const waiting = ref(true)
@@ -43,7 +47,7 @@ const TITLES = { DONE: '충전했어요', CONFIRMING: '결제를 확인하고 �
 
 <template>
   <main class="screen">
-    <header class="bar"><span class="logo">역삼언니</span></header>
+    <header class="bar"><div class="bar-left"><BackButton /><span class="logo">역삼언니</span></div></header>
     <div class="scroll nothing" aria-live="polite">
       <LoadingFace v-if="waiting" label="결제를 확인하고 있어요" />
       <template v-else>
@@ -51,7 +55,7 @@ const TITLES = { DONE: '충전했어요', CONFIRMING: '결제를 확인하고 �
         <p v-if="result.status === 'DONE'">{{ result.credits }}크레딧이 들어왔어요. 테스트 결제라 돈은 빠져나가지 않아요.</p>
         <p v-else-if="result.status === 'CONFIRMING'" class="sub">시간이 조금 걸리고 있어요. 확인되면 크레딧이 자동으로 들어오니 다시 결제하지 않아도 돼요.</p>
         <p v-else-if="result.message" class="sub">{{ result.message }}</p>
-        <RouterLink v-if="member" class="btn primary" to="/credits">크레딧 보기</RouterLink>
+        <button v-if="member" class="btn primary" @click="returnTo(router, '/credits')">크레딧 보기</button>
         <p v-else class="sub">홈 화면의 역삼언니 앱에서 결제했다면, 이 창을 닫고 앱으로 돌아가서 크레딧을 확인해 주세요.</p>
       </template>
     </div>
