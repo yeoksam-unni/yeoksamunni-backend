@@ -127,12 +127,18 @@ if grep -q '^MAIL_PASSWORD=.' "$BE/.env" 2>/dev/null; then
 else echo "메일 설정이 없어서 회원가입과 비밀번호 찾기는 안 돼요. 로그인과 둘러보기(게스트)는 돼요"
 fi
 
-# 크레딧 충전용 토스 테스트 키 (같은 .env에 직접 넣기: TOSS_CLIENT_KEY=test_ck_..., TOSS_SECRET_KEY=test_sk_...)
-if grep -q '^TOSS_SECRET_KEY=.' "$BE/.env" 2>/dev/null; then
+# 크레딧 충전용 토스 테스트 키 (같은 .env에 저장). 둘 다 없으면 토스 개발 문서에 공개된 테스트 키를 넣음. 이미 있으면 건드리지 않음
+# 누구나 쓰는 테스트 키라 실제 돈은 오가지 않음. 라이브 키는 여기에 넣지 말 것
+if ! grep -qE '^TOSS_(CLIENT|SECRET)_KEY=.' "$BE/.env" 2>/dev/null; then
+  [ -s "$BE/.env" ] && [ -n "$(tail -c 1 "$BE/.env")" ] && echo >> "$BE/.env"   # 마지막 줄에 줄바꿈이 없으면 이어 붙지 않게
+  (umask 077; printf 'TOSS_CLIENT_KEY=%s\nTOSS_SECRET_KEY=%s\n' "test_ck_ALnQvDd2VJqOwQ0XeeYP3Mj7X41m" "test_sk_yL0qZ4G1VO59aYeGeKeB8oWb2MQY" >> "$BE/.env")
+  echo "크레딧 충전용 토스 공개 테스트 키를 넣었어요"
+fi
+if grep -q '^TOSS_CLIENT_KEY=.' "$BE/.env" && grep -q '^TOSS_SECRET_KEY=.' "$BE/.env"; then
   TOSS_CLIENT_KEY="$(sed -n 's/^TOSS_CLIENT_KEY=//p' "$BE/.env" | tail -n 1 | tr -d '\r')"
   TOSS_SECRET_KEY="$(sed -n 's/^TOSS_SECRET_KEY=//p' "$BE/.env" | tail -n 1 | tr -d '\r')"
   export TOSS_CLIENT_KEY TOSS_SECRET_KEY
-else echo "토스 테스트 키가 없어서 크레딧 충전은 안 돼요. 다른 기능은 돼요"
+else echo "토스 키가 하나만 있어서 크레딧 충전은 안 돼요. .env의 TOSS_CLIENT_KEY와 TOSS_SECRET_KEY를 둘 다 채우거나 둘 다 지워 주세요"
 fi
 
 # 부위 나누기 기준 파일 (사진이라 git에 없음, 메신저로 받아 AI 폴더에 넣기). 없으면 얼굴 점으로 부위를 그림
