@@ -1,10 +1,185 @@
-# 역삼언니 Backend
+<p align="center">
+<img src="docs/images/hero.webp" alt="역삼언니: 남의 얼굴 말고, 내 얼굴의 추구미">
+</p>
 
-- Spring Boot 4.1 / Java 25 / Maven
-- MyBatis / MySQL
-- 세션 로그인 (Spring Session, MySQL에 저장)
+<p align="center">
+<img src="https://img.shields.io/badge/Java_25-E76F00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 25">
+<img src="https://img.shields.io/badge/Spring_Boot_4.1-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 4.1">
+<img src="https://img.shields.io/badge/MyBatis-B71C1C?style=flat-square" alt="MyBatis">
+<img src="https://img.shields.io/badge/MySQL_8.4-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8.4">
+<img src="https://img.shields.io/badge/Vue_3-42B883?style=flat-square&logo=vuedotjs&logoColor=white" alt="Vue 3">
+<img src="https://img.shields.io/badge/FastAPI-009688?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
+<img src="https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker">
+</p>
+
+<p align="center">
+<a href="#주요-화면">주요 화면</a> ·
+<a href="#문제와-해결">문제와 해결</a> ·
+<a href="#구조">구조</a> ·
+<a href="#빠른-시작">빠른 시작</a> ·
+<a href="#문서">문서</a> ·
+<a href="#팀-림주란">팀</a>
+</p>
+
+## 소개
+
+피부과 상담에서 "어떻게 바꾸고 싶으세요?"라는 질문에 말로 답하기는 어렵습니다.
+역삼언니는 **내 사진에서 바꾸고 싶은 부위를 직접 편집하고, 그 결과를 상담용 리포트로 정리해 주는** 모바일 웹 서비스입니다.
+
+- **얼굴 디자인**: AI가 얼굴을 부위별로 나누고, 누른 부위에 맞는 편집 도구만 보여줍니다
+- **상담 리포트**: 바꾼 곳과 관련된 시술, 비용, 유지·회복 기간을 정리합니다. PDF나 이메일로 받을 수 있습니다
+- **챗봇**: 시술 문서를 찾아 출처와 함께 답하고, 물어본 내용을 의사에게 할 질문으로 정리합니다
+
+> SSAFY 16기 관통 프로젝트 · 2인 · 4주 (2026.11.24 ~ 12.24)<br>
+> 시연 서버는 2026년 12월 24일까지만 운영했습니다. 아래 화면은 종료 전 실제 서비스에서 캡처했고, 화면 속 얼굴은 AI로 만든 가상 인물입니다.
+
+## 주요 화면
+
+### 1. 얼굴 디자인 → 2. 리포트 → 3. 질문하기
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/07-design-upload.webp" width="235" alt="사진 올리기 화면"></td>
+<td align="center"><img src="docs/images/08-design-region.webp" width="235" alt="부위 고르기 화면"></td>
+<td align="center"><img src="docs/images/09-design-compare.webp" width="235" alt="편집하고 비교 화면"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>사진 올리기</b><br><sub>올리거나 바로 촬영<br>사진은 저장하지 않음</sub></td>
+<td align="center" valign="top"><b>부위 고르기</b><br><sub>AI가 나눈 부위를 누르면<br>그 부위의 도구만 표시</sub></td>
+<td align="center" valign="top"><b>편집하고 비교</b><br><sub>강도 조절, 실행 취소<br>원본과 나란히 보기</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/11-report.webp" width="235" alt="상담 리포트 화면"></td>
+<td align="center"><img src="docs/images/12-report-procedures.webp" width="235" alt="관련 시술 화면"></td>
+<td align="center"><img src="docs/images/13-chat.webp" width="235" alt="챗봇 화면"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>상담 리포트</b><br><sub>요약, 전후 비교, 추구미 문장</sub></td>
+<td align="center" valign="top"><b>관련 시술</b><br><sub>이유, 비용, 유지·회복 기간</sub></td>
+<td align="center" valign="top"><b>챗봇</b><br><sub>문서를 찾아 출처와 함께 답변</sub></td>
+</tr>
+</table>
+
+### 함께 쓰는 기능
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/05-home.webp" width="235" alt="홈 화면"></td>
+<td align="center"><img src="docs/images/14-calendar.webp" width="235" alt="시술 캘린더 화면"></td>
+<td align="center"><img src="docs/images/15-fortune.webp" width="235" alt="관상 AI 화면"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>홈</b><br><sub>디자인, 캘린더, 수다방으로 이동</sub></td>
+<td align="center" valign="top"><b>시술 캘린더</b><br><sub>회복 기간을 달력에 색으로 표시</sub></td>
+<td align="center" valign="top"><b>관상 AI</b><br><sub>재미로 보는 얼굴형 풀이</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>나머지 화면 보기</b> (오프닝, 회원, 마이, 크레딧, 수다방, 라이트 모드)</summary>
+<br>
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/01-opening.webp" width="235" alt="오프닝 화면"></td>
+<td align="center"><img src="docs/images/02-login.webp" width="235" alt="로그인 화면"></td>
+<td align="center"><img src="docs/images/03-signup.webp" width="235" alt="회원가입 화면"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>오프닝</b><br><sub>이메일 로그인 또는 둘러보기</sub></td>
+<td align="center" valign="top"><b>로그인</b><br><sub>세션 14일 유지</sub></td>
+<td align="center" valign="top"><b>회원가입</b><br><sub>이메일 6자리 인증번호</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/04-password.webp" width="235" alt="비밀번호 찾기 화면"></td>
+<td align="center"><img src="docs/images/10-result.webp" width="235" alt="리포트 만들기 화면"></td>
+<td align="center"><img src="docs/images/17-my.webp" width="235" alt="마이 화면"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>비밀번호 찾기</b><br><sub>이메일 인증 뒤 재설정</sub></td>
+<td align="center" valign="top"><b>리포트 만들기</b><br><sub>바꾼 곳 확인, 추천 기준 선택</sub></td>
+<td align="center" valign="top"><b>마이</b><br><sub>크레딧, 리포트, 일정, 내 글</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/18-credits.webp" width="235" alt="크레딧 화면"></td>
+<td align="center"><img src="docs/images/16-posts.webp" width="235" alt="수다방 화면"></td>
+<td align="center"><img src="docs/images/19-home-light.webp" width="235" alt="라이트 모드 화면"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>크레딧</b><br><sub>기능별 비용과 사용 내역</sub></td>
+<td align="center" valign="top"><b>수다방</b><br><sub>시술별 게시판, 발표 질문함</sub></td>
+<td align="center" valign="top"><b>라이트 모드</b><br><sub>기기 설정에 맞추거나 직접 선택</sub></td>
+</tr>
+</table>
+
+</details>
+
+## 문제와 해결
+
+### 중복 요청이 그대로 AI 비용이 되는 문제
+
+리포트 한 건은 AI 서버를 최대 4번 부르고, 5초 지연을 둔 측정에서 약 10초가 걸렸습니다. 같은 요청이 겹치면 리포트가 여러 개 생기고 AI도 그만큼 더 불렸습니다.
+AI 서버를 가짜 서버로 바꾸고, k6로 20건을 동시에 보내 수정 전후를 같은 조건으로 쟀습니다.
+
+| 시나리오 | 수정 전 | 수정 후 |
+| --- | --- | --- |
+| 같은 리포트 생성 20건 동시 | 20개 저장, AI 호출 **80번** | 1개 저장, AI 호출 **4번** |
+| 다른 문장 보기(한도 3번) 20건 동시 | **20건** 모두 통과 (갱신 손실) | **3건**만 통과 |
+| 선택 항목(지금 분위기) AI 실패 | 리포트 전체 실패 (503) | 그 항목만 비우고 저장 (201) |
+
+- **요청 키(`Idempotency-Key`)**: 처리 중이면 409, 끝났으면 처음 만든 리포트를 돌려줍니다. 리포트 저장과 키 완료를 한 트랜잭션으로 묶었습니다
+- **조건부 UPDATE**: AI를 부르기 전에 횟수를 먼저 올리고, 실패하면 되돌립니다
+- **장애 격리**: 꼭 필요하지 않은 AI 호출이 실패해도 리포트는 저장합니다
+
+측정 방법과 환경: [tools/README.md](tools/README.md), [docs/HANDOFF.md](docs/HANDOFF.md)
+
+### 그 밖의 설계
+
+| 고민 | 선택 |
+| --- | --- |
+| 크레딧을 동시에 쓰면 잔액이 음수가 될 수 있음 | 추가만 하는 원장에 기록하고, 회원 행을 `SELECT ... FOR UPDATE`로 잠근 뒤 차감. AI가 실패하면 환불 |
+| 결제 승인 결과를 모르는 경우 (타임아웃) | 실패로 처리하지 않고 `CONFIRMING`으로 둔 뒤 토스에 다시 조회 (테스트 결제만 지원) |
+| 인증 메일로 가입 여부가 드러남 | 가입된 메일인지와 상관없이 같은 응답 |
+| 서버를 다시 켜면 로그인이 풀림 | Spring Session을 MySQL에 저장 |
+| 얼굴 사진은 민감함 | 분석에만 쓰고 저장하지 않음 |
 
 ## 구조
+
+```mermaid
+flowchart LR
+    U["모바일 브라우저<br/>Vue 3"] -->|HTTPS| C[Caddy]
+    subgraph D["Docker Compose"]
+        C --> S["Spring Boot<br/>API + 화면"]
+        S --> M[(MySQL)]
+        S -->|X-Engine-Key| A["FastAPI<br/>얼굴 분석 · 추천 · RAG"]
+    end
+    A --> G["Claude API<br/>(SSAFY GMS)"]
+    S --> E[Gmail SMTP]
+    S --> T["토스페이먼츠<br/>(테스트)"]
+```
+
+화면은 AI 서버를 직접 부르지 않고, 인증·한도·크레딧 확인을 모두 Spring에서 거칩니다.
+
+| 영역 | 기술 |
+| --- | --- |
+| 백엔드 | Java 25, Spring Boot 4.1, MyBatis, Spring Session JDBC, MySQL |
+| 화면 | Vue 3, Vue Router, Vite, 홈 화면 앱(manifest) |
+| AI ([별도 레포](https://github.com/yeoksam-unni/yeoksamunni-AI)) | Python, FastAPI, MediaPipe, ArcFace, RAG, Claude |
+| 배포 | Docker Compose, Caddy, AWS |
+| 테스트 | JUnit, WireMock, k6, 가짜 AI·메일 서버 |
+
+<details>
+<summary><b>패키지 구조</b></summary>
+
 ```
 src/main/java/com/yeoksamunni
 ├─ member/        회원가입·로그인 (controller / service / dao / dto)
@@ -31,123 +206,47 @@ postman/          API 테스트 컬렉션
 docs/AUTH.md      로그인 구조, JWT 전환 방법
 ```
 
-## API
-| Method | URL | 설명 | 로그인 |
-| --- | --- | --- | --- |
-| GET | /api/health | 상태 확인 | X |
-| POST | /api/auth/email/send | 인증번호 보내기 {email, purpose: SIGNUP 또는 PASSWORD_RESET} | X |
-| GET | /api/auth/email/status | 이 세션에서 보낸 메일의 발송 상태 (NONE, PENDING, SENT, FAILED) | X |
-| POST | /api/auth/email/verify | 인증번호 확인 {email, purpose, code} | X |
-| POST | /api/reports/{id}/email | 리포트 링크를 이메일로 받기 {email: 게스트만}, `Idempotency-Key` 필수 | O |
-| GET | /api/shared-reports | 메일로 받은 링크로 리포트 보기 (`X-Report-Token` 헤더, 24시간) | X |
-| POST | /api/members/signup | 회원가입 (이메일 인증 뒤, 바로 로그인됨) | X |
-| POST | /api/members/password/reset | 새 비밀번호 (이메일 인증 뒤) | X |
-| POST | /api/members/guest | 둘러보기: 게스트로 로그인 | X |
-| POST | /api/members/login | 로그인 (JSESSIONID 발급) | X |
-| POST | /api/members/logout | 로그아웃 | X |
-| GET | /api/members/me | 내 정보 | O |
-| GET, PUT | /api/members/me/phone | 내 전화번호 보기, 바꾸기 {phone} (게스트 불가) | O |
-| POST | /api/members/me/withdraw | 회원 탈퇴 {password}. 기록까지 모두 삭제 (게스트 불가) | O |
-| GET, PUT, DELETE | /api/members/me/gms-key | 내 GMS 키 보기(앞뒤 4자리), 넣기 {key}, 지우기 | O |
-| GET | /api/catalog/regions | 부위 전체 + 부위별 필터 | X |
-| GET | /api/catalog/regions/{regionCode}/filters | 부위별 필터 | X |
-| GET | /api/catalog/filters/{filterCode}/procedures | 필터에 연결된 시술 (가중치·조건) | X |
-| GET | /api/catalog/procedures | 시술 목록 | X |
-| GET | /api/catalog/procedures/{id} | 시술 상세 + 가격 옵션 | X |
-| POST | /api/faces/analyze | 사진 → 얼굴 점 468개 (AI 서버) | O |
-| POST | /api/faces/render | 필터·강도 → 보정한 사진 (AI 서버) | O |
-| POST | /api/faces/chugumi | 추구미 사진 → 편집 시작값 | O |
-| POST | /api/faces/fortune | 재미로 보는 관상 | O |
-| POST | /api/recommendations | 추천 미리보기 (예전 규칙) | X |
-| POST | /api/reports | 리포트 만들기 (AI 추천·추구미·요약) | O |
-| GET | /api/reports | 내 리포트 목록 | O |
-| GET | /api/reports/{id} | 리포트 상세 | O |
-| PATCH | /api/reports/{id} | 소제목·메모 수정 | O |
-| PUT | /api/reports/{id}/pursuit | 추구미 분위기·문장 바꾸기 | O |
-| DELETE | /api/reports/{id} | 리포트 삭제 | O |
-| GET, POST | /api/reports/{id}/chat | 챗봇 대화 보기, 질문하기 (크레딧 차감) | O |
-| POST | /api/reports/{id}/questions | 피부과에서 물어볼 질문 정리 | O |
-| GET | /api/credits | 크레딧 잔액, 기능별 비용 | O |
-| GET | /api/credits/ledger | 크레딧 사용 내역 (?before=마지막 id) | O |
-| GET | /api/payments/products | 충전 상품 | O |
-| POST | /api/payments/orders | 충전 주문 {productCode}. 금액은 서버가 정함 (게스트 불가) | O |
-| GET | /api/payments/orders/{orderId} | 내 주문 상태 (READY, CONFIRMING, DONE, FAILED) | O |
-| POST | /api/payments/confirm | 결제 승인 {paymentKey, orderId, amount} | X |
-| GET, POST | /api/schedules | 일정 보기(?month=2026-12), 추가 | O |
-| PUT, DELETE | /api/schedules/{id} | 일정 수정, 삭제 | O |
-| GET, POST | /api/posts | 글 목록(?procedureId=, ?mine=true, ?page=, ?board=QUESTION), 쓰기 {board: QUESTION이면 발표 질문함} | O |
-| GET, PUT, DELETE | /api/posts/{id} | 글 상세, 수정, 삭제 | O |
-| POST | /api/posts/{id}/comments | 댓글 쓰기 | O |
-| DELETE | /api/posts/{id}/comments/{commentId} | 댓글 삭제 | O |
+</details>
 
-IntelliJ HTTP 테스트: `http/member.http`, `http/report.http`, `http/community.http`
+## 빠른 시작
 
-## 실행 (서버 3개)
-백엔드 레포와 AI 레포를 **같은 폴더 안에** 나란히 두고, 스크립트 하나로 전부 켭니다.
-```
-역삼언니/
-├─ yeoksamunni-backend/   (이 레포)
-└─ yeoksamunni-AI/        (없으면 스크립트가 받음)
-```
-- 맥: `scripts/start.command` 더블클릭
-- 윈도우: `scripts\start.bat` 더블클릭
+두 레포를 같은 폴더에 두고 스크립트 하나로 MySQL, AI, Spring, 화면을 모두 켭니다. AI 레포가 없으면 스크립트가 받습니다.
 
-처음 실행하면 AI 레포 받기, 파이썬 가상환경과 패키지, 얼굴 모델, GMS 키와 Gmail 앱 비밀번호 입력(.env, git에 안 올라감)까지 자동으로 합니다.
-MySQL은 켜진 것이 있으면 그대로 쓰고(ssafy/ssafy), 없으면 `docker-compose.yml`로 띄웁니다. 브라우저는 http://localhost:5173
-
-JDK 25, Node.js, Python 3.12, git이 없으면 물어보고 설치합니다 (맥 Homebrew, 윈도우 winget). MySQL이 없으면 Docker Desktop만 직접 설치하세요.
-따로 켜기: `docker compose up -d` → AI 레포에서 `uvicorn engine_server:app --port 8000` → `./mvnw spring-boot:run` (윈도우 `mvnw.cmd`) → `frontend`에서 `npm run dev`
-
-## 이메일 인증 (Gmail)
-환경변수 `MAIL_USERNAME`(Gmail 주소), `MAIL_PASSWORD`(앱 비밀번호 16자리)로만 설정합니다. 시작 스크립트가 물어보고 이 폴더의 `.env`에 저장합니다.
-- 앱 비밀번호: Google 계정 → 보안 → 2단계 인증 켜기 → 앱 비밀번호. 로그인 비밀번호가 아닙니다
-- 없으면 회원가입, 비밀번호 찾기, 이메일로 리포트 받기가 안 되고, 로그인과 둘러보기는 됩니다
-- 예비 계정(선택): `MAIL2_USERNAME`, `MAIL2_PASSWORD`. 평소에는 기본 계정만 쓰고, 기본 계정이 인증 실패·한도 초과·연결 오류일 때만 예비 계정으로 다시 보냅니다
-- 리포트 메일의 링크 주소는 `APP_URL`(기본 http://localhost:5173, 배포는 `DOMAIN`으로 자동 설정). 로컬에서 보낸 링크는 그 컴퓨터에서만 열립니다
-- IntelliJ나 `./mvnw`로 직접 켤 때는 `.env`를 읽지 않으니 환경변수를 넣어주세요
-- 메일 없이 개발할 때: `SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run` → 인증번호가 Spring 로그에 나옵니다. **배포와 시작 스크립트에서는 켜지 마세요** (인증을 건너뛰는 테스트용 API도 같이 켜짐)
-
-## 크레딧과 테스트 결제 (토스페이먼츠)
-- 비용·기본 지급량·상품은 `application.yml`의 `yeoksam.credit`, `yeoksam.payment`
-- **테스트 모드만** 씁니다. 실제 돈은 오가지 않습니다
-- 환경변수 `TOSS_CLIENT_KEY`(`test_gck_...`), `TOSS_SECRET_KEY`(`test_gsk_...`). 토스 [결제창형](https://docs.tosspayments.com/guides/v2/payment-widget/integration-window)에 쓰는 **주문서형, 결제창형 연동 키**이고, 내 상점 키는 전자결제를 신청해야 나옵니다. 구버전 결제창 키(`test_ck_`, `test_sk_`)는 안 됩니다
-- 로컬은 시작 스크립트가 이 폴더의 `.env`를 읽습니다. 두 줄이 모두 없으면 토스 개발 문서에 공개된 테스트 키를 자동으로 넣고, 이미 있으면 건드리지 않습니다(구버전 키만 주석으로 바꾸고 새 키를 넣음). IntelliJ나 `./mvnw`로 켤 때는 환경변수로 넣어주세요
-- 다른 키를 넣으면 서버가 켜지지 않습니다. 둘 다 비우면 충전만 안 되고 나머지는 됩니다
-
-## 내 GMS 키
-- 사용자가 마이페이지에 본인 GMS 키를 넣으면 크레딧 대신 그 키로 AI를 부릅니다. 키는 서버 메모리에만 있고 DB·로그에 남지 않습니다
-- 기본은 꺼져 있습니다. AI 서버가 `X-GMS-Key` 헤더를 받은 뒤(`docs/AI_BYOK_REQUEST.md`) 환경변수 `OWN_GMS_KEY_ENABLED=true`로 켜세요
-
-## 아이폰 홈 화면 앱
-- 설치: 사파리로 배포 주소(https)를 열고 공유 → "홈 화면에 추가". 주소창 없이 앱처럼 열립니다
-- 이름·색·아이콘은 `frontend/public/manifest.webmanifest`와 `frontend/index.html`. 아이콘 원본은 `icon.svg`이고 PNG는 여기서 뽑은 것이라, 그림을 바꾸면 PNG 5개도 다시 만들어야 합니다 (`apple-touch-icon.png`는 모서리 없이 꽉 채움, `icon-maskable-*`는 그림을 84%로 줄임)
-- 아이콘이나 이름을 바꾸면 이미 추가한 앱에는 반영되지 않을 수 있으니 지우고 다시 추가하세요
-
-### 로그인
-- 사파리 "홈 화면에 추가"로 만든 앱은 **사파리와 쿠키를 따로 씁니다.** 사파리에서 로그인했어도 앱에서 다시 로그인해야 하고, 사파리에서 둘러보던 게스트 기록도 앱으로 넘어오지 않습니다
-- 로그인은 14일 유지됩니다. 앱을 완전히 닫거나 서버를 다시 켜도 풀리지 않습니다
-- 메일의 링크를 누르면 앱이 아니라 사파리가 열려서, 링크 대신 6자리 인증번호를 씁니다. 메일 앱에 다녀와도 인증번호 입력 화면부터 이어집니다
-
-## 테스트
 ```bash
-./mvnw test
+git clone https://github.com/yeoksam-unni/yeoksamunni-backend.git
 ```
-API 테스트는 켜져 있는 MySQL(ssafy/ssafy)에 `yeoksam_test` DB를 만들어 씁니다. 개발용 `yeoksam` DB는 건드리지 않습니다. 메일, AI 서버, 토스는 가짜라서 실제로 부르지 않습니다.
 
-## 배포
-오라클 서버에 Docker로 올립니다. 순서는 [deploy/README.md](deploy/README.md)
+- **맥**: `scripts/start.command` 더블클릭
+- **윈도우**: `scripts\start.bat` 더블클릭
 
-## 예전 추천 규칙 (recommend/service/RecommendCalculator)
-1. 편집 기록(필터, 강도 0~10)마다 `filter_procedure`에서 조건이 맞는 줄만 사용
-   - `STRENGTH_GTE` / `STRENGTH_LT`: 강도 기준, `BUDGET`: 예산 선호 기준
-2. 점수 = 가중치 × 강도. 같은 시술이 여러 필터에 걸리면 합산
-3. `pick_group`이 같은 시술은 대표 1개만, 나머지는 대안
-   - EFFECT(효과 위주, 기본값): 점수 최고
-   - VALUE(가성비): 그룹 최고 점수의 50% 이상 중 최저가
-4. 점수 높은 순 정렬. 리포트 저장 시 그 시점 결과를 `report_procedure`에 스냅샷으로 저장
+켜지면 http://localhost:5173 을 엽니다. 필요한 프로그램, 키 설정, 테스트 방법은 [docs/SETUP.md](docs/SETUP.md)에 있습니다.
 
-Postman: `postman/yeoksam-unni.postman_collection.json` Import → **회원** 폴더 순서대로 실행
+## 문서
 
-## 컨벤션
+| 문서 | 내용 |
+| --- | --- |
+| [SETUP.md](docs/SETUP.md) | 실행, 이메일, 결제, 홈 화면 앱, 테스트 |
+| [API.md](docs/API.md) | API 목록, 예전 추천 규칙 |
+| [FEATURES.md](docs/FEATURES.md) | 기능별 화면·API·테이블·담당, 알려진 한계 |
+| [AUTH.md](docs/AUTH.md) | 로그인과 이메일 인증 구조 |
+| [deploy/README.md](deploy/README.md) | Docker 배포 순서 |
+| [tools/README.md](tools/README.md) | 부하테스트 방법 |
+
+## 팀 림주란
+
+| 이름 | 담당 |
+| --- | --- |
+| **기림** ([RimDoRim](https://github.com/RimDoRim)) | 백엔드, 화면, 배포, 부하테스트 |
+| **주미** | AI 서버: 얼굴 분석·편집 엔진, 추천, 문장 생성, RAG |
+
+<details>
+<summary><b>컨벤션</b></summary>
+
 - 브랜치: `main` ← `develop` ← `feat/기능명`, `fix/…`
 - 커밋: `feat` `fix` `docs` `refactor` `test` `chore` (예: `feat: 회원가입 API 구현`)
+
+</details>
+
+---
+
+<sub>의학적 진단이 아닌 참고 정보입니다. 비용과 효과는 병원과 개인에 따라 다르고, 편집한 사진은 시뮬레이션이라 실제 결과와 다릅니다. 시술 여부는 의료진과 상담해 주세요.</sub>
